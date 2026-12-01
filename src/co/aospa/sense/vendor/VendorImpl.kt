@@ -17,6 +17,7 @@
 package co.aospa.sense.vendor
 
 import android.content.Context
+import android.os.SystemClock
 import android.os.SystemProperties
 import android.util.Log
 import co.aospa.sense.util.Constants
@@ -38,6 +39,7 @@ class VendorImpl @JvmOverloads constructor(
 
     private var initialized = false
     private val pendingEnrollEmbeddings = ArrayList<FloatArray>(TARGET_ENROLL_SAMPLES)
+    private var lastEnrollSampleTimeMs = 0L
     private var enrolledTemplates: Map<Int, List<FloatArray>> = emptyMap()
 
     override fun init() {
@@ -80,6 +82,7 @@ class VendorImpl @JvmOverloads constructor(
                 init()
             }
             pendingEnrollEmbeddings.clear()
+            lastEnrollSampleTimeMs = 0L
             if (Util.IS_DEBUG_LOGGING) Log.d(TAG, "saveFeatureStart")
         }
     }
@@ -116,7 +119,23 @@ class VendorImpl @JvmOverloads constructor(
                 return result.statusCode
             }
 
-            pendingEnrollEmbeddings.add(TemplateStore.l2Normalize(result.embedding))
+            val normalized = TemplateStore.l2Normalize(result.embedding)
+            val nowMs = SystemClock.elapsedRealtime()
+            if (pendingEnrollEmbeddings.isNotEmpty()) {
+                val simToLast = TemplateStore.cosineSimilarity(
+                    normalized,
+                    pendingEnrollEmbeddings[pendingEnrollEmbeddings.lastIndex]
+                )
+                val elapsedMs = nowMs - lastEnrollSampleTimeMs
+                if (elapsedMs < MIN_ENROLL_SAMPLE_INTERVAL_MS &&
+                    simToLast >= MAX_REDUNDANT_SAMPLE_SIMILARITY
+                ) {
+                    return Constants.MSG_UNLOCK_KEEP
+                }
+            }
+
+            pendingEnrollEmbeddings.add(normalized)
+            lastEnrollSampleTimeMs = nowMs
             if (pendingEnrollEmbeddings.size < TARGET_ENROLL_SAMPLES) {
                 return Constants.MSG_UNLOCK_KEEP
             }
@@ -267,7 +286,9 @@ class VendorImpl @JvmOverloads constructor(
         private const val RESULT_OK = 0
         private const val DEFAULT_FACE_ID = 0
         private const val TARGET_ENROLL_SAMPLES = 5
-        private const val DEFAULT_SIMILARITY_THRESHOLD = 0.58f
+        private const val MIN_ENROLL_SAMPLE_INTERVAL_MS = 250L
+        private const val MAX_REDUNDANT_SAMPLE_SIMILARITY = 0.96f
+        private const val DEFAULT_SIMILARITY_THRESHOLD = 0.65f
         private const val DEFAULT_LIVENESS_THRESHOLD = 0.65f
         private const val PROP_SIMILARITY_THRESHOLD = "persist.sys.sense.similarity_threshold"
         private const val PROP_LIVENESS_THRESHOLD = "persist.sys.sense.liveness_threshold"

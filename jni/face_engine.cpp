@@ -375,6 +375,10 @@ void NcnnFaceEngine::Release() {
     det_net_.clear();
     rec_net_.clear();
     live_net_.clear();
+    rgb_raw_.clear();
+    rgb_raw_.shrink_to_fit();
+    rgb_rotated_.clear();
+    rgb_rotated_.shrink_to_fit();
     live_loaded_ = false;
     initialized_ = false;
     LOGI("NcnnFaceEngine released");
@@ -597,27 +601,32 @@ ExtractResult NcnnFaceEngine::ExtractEmbedding(
         return result;
     }
 
-    // 1. Convert NV21 -> RGB
-    std::vector<uint8_t> rgb_raw(static_cast<size_t>(width) * height * 3);
-    ncnn::yuv420sp2rgb(nv21, width, height, rgb_raw.data());
+    // 1. Convert NV21 -> RGB using reusable scratch buffer
+    const size_t raw_bytes = static_cast<size_t>(width) * height * 3;
+    if (rgb_raw_.size() < raw_bytes) {
+        rgb_raw_.resize(raw_bytes);
+    }
+    ncnn::yuv420sp2rgb(nv21, width, height, rgb_raw_.data());
 
     // 2. Rotate to upright portrait orientation if sensor is rotated
     const int exif_type = RotationDegreesToExifType(rotation_degrees);
     int upright_w = width;
     int upright_h = height;
-    const uint8_t* rgb_upright = rgb_raw.data();
-    std::vector<uint8_t> rgb_rotated;
+    const uint8_t* rgb_upright = rgb_raw_.data();
 
     if (exif_type != 1) {
         if (exif_type == 6 || exif_type == 8) {
             upright_w = height;
             upright_h = width;
         }
-        rgb_rotated.resize(static_cast<size_t>(upright_w) * upright_h * 3);
+        const size_t rot_bytes = static_cast<size_t>(upright_w) * upright_h * 3;
+        if (rgb_rotated_.size() < rot_bytes) {
+            rgb_rotated_.resize(rot_bytes);
+        }
         ncnn::kanna_rotate_c3(
-            rgb_raw.data(), width, height,
-            rgb_rotated.data(), upright_w, upright_h, exif_type);
-        rgb_upright = rgb_rotated.data();
+            rgb_raw_.data(), width, height,
+            rgb_rotated_.data(), upright_w, upright_h, exif_type);
+        rgb_upright = rgb_rotated_.data();
     }
 
     // 3. Detect faces + 5-point landmarks
@@ -651,11 +660,27 @@ ExtractResult NcnnFaceEngine::ExtractEmbedding(
         return result;
     }
     const float margin = 4.0f;
-    if (face.x1 <= margin || face.y1 <= margin ||
-        face.x2 >= static_cast<float>(upright_w) - margin ||
-        face.y2 >= static_cast<float>(upright_h) - margin) {
-        result.status_code = kStatusFaceNotComplete;
-        return result;
+    if (strict_quality) {
+        // Enrollment requires the entire face bounding box to stay inside the frame.
+        if (face.x1 <= margin || face.y1 <= margin ||
+            face.x2 >= static_cast<float>(upright_w) - margin ||
+            face.y2 >= static_cast<float>(upright_h) - margin) {
+            result.status_code = kStatusFaceNotComplete;
+            return result;
+        }
+    } else {
+        // During unlock, only require all 5 facial landmarks (eyes, nose, mouth) to be
+        // inside the frame so slightly off-center holds still match immediately.
+        for (int k = 0; k < 5; ++k) {
+            const float lx = face.landmarks[2 * k];
+            const float ly = face.landmarks[2 * k + 1];
+            if (lx <= margin || ly <= margin ||
+                lx >= static_cast<float>(upright_w) - margin ||
+                ly >= static_cast<float>(upright_h) - margin) {
+                result.status_code = kStatusFaceNotComplete;
+                return result;
+            }
+        }
     }
 
     if (strict_quality) {

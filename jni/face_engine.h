@@ -109,6 +109,10 @@ private:
     ncnn::Net det_net_;
     ncnn::Net rec_net_;
     ncnn::Net live_net_;
+
+    // Reusable per-frame scratch buffers to avoid heap churn on low-end SoCs.
+    std::vector<uint8_t> rgb_raw_;
+    std::vector<uint8_t> rgb_rotated_;
 };
 
 } // namespace sense

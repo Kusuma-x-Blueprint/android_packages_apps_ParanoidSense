@@ -1,6 +1,20 @@
-# Paranoid Sense #
+# Paranoid Sense
 
-An application and service to manage face unlock on Paranoid Android.
+An application and service to manage face unlock on Paranoid Android / Pelita.
 
-This application relies on private libraries that utilize AI techniques
-to capture a users face and all information is stored locally on the device.
+## Face Recognition Backend
+
+Paranoid Sense uses an on-device NCNN inference pipeline (`libparanoidsense_jni`) with all biometric data processed and stored locally:
+
+- **Detection & Landmarks**: SCRFD-500M-KPS (`assets/models/scrfd_500m_kps.{param,bin}`) for face detection and 5-point facial landmark localization.
+- **Alignment**: 5-point similarity transform warping detected faces to `112x112` RGB.
+- **Quality Gates**: Geometric size, centering, head pose (yaw), lighting (dark/highlight/half-shadow), and sharpness (Laplacian variance) checks.
+- **Anti-Spoofing**: MiniFASNetV2 (`assets/models/minifasnet_v2.{param,bin}`) passive 2D liveness detection.
+- **Recognition**: MobileFaceNet (`assets/models/mobilefacenet.{param,bin}`) producing 128-D L2-normalized embeddings matched via cosine similarity.
+- **Template Storage**: Enrolled face embeddings are encrypted locally using AndroidKeyStore AES-256-GCM (`TemplateStore`).
+
+## Third-Party Components
+
+- **NCNN** (`third_party/ncnn/`): BSD-3-Clause (Tencent).
+- **MiniFASNetV2** (`assets/models/minifasnet_v2.*`): Apache-2.0 (Minivision `Silent-Face-Anti-Spoofing`).
+- **SCRFD-500M-KPS & MobileFaceNet** (`assets/models/scrfd_500m_kps.*`, `assets/models/mobilefacenet.*`): Non-commercial research model weights (InsightFace / community NCNN conversions).

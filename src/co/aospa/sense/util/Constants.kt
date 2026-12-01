@@ -6,7 +6,6 @@ object Constants {
     const val EXTRA_KEY_LAUNCHED_CONFIRM = "launched_confirm_lock"
     const val SHARED_KEY_ENROLL_TOKEN = "token"
     const val SHARED_KEY_FACE_ID = "name"
-    const val SHARED_KEY_SDK_VERSION = "sdk_version"
 
     const val MSG_UNLOCK_DARKLIGHT = 30
     const val MSG_UNLOCK_FACE_BLUR = 28

@@ -15,6 +15,16 @@
 android_app {
     name: "ParanoidSense",
     srcs: ["src/**/*.java", "src/**/*.kt"],
+    asset_dirs: ["assets"],
+    aaptflags: [
+        "-0", ".bin",
+        "-0", ".param",
+    ],
+    jni_libs: [
+        "libparanoidsense_jni",
+    ],
+    jni_uses_sdk_apis: true,
+    use_embedded_native_libs: true,
     static_libs: [
         "androidx.core_core",
         "androidx.appcompat_appcompat",
@@ -22,14 +32,9 @@ android_app {
         "setupcompat",
         "setupdesign",
         "vendor.aospa.biometrics.face",
-        "vendor.aospa.biometrics.face.impl",
     ],
 
     required: [
-        "libFaceDetectCA",
-        "libmegface_sense",
-        "libMegviiUnlock",
-        "libMegviiUnlock-jni-1.2",
         "default_permissions_co.aospa.sense.xml",
         "hiddenapi-whitelist-co.aospa.sense.xml",
         "privapp_whitelist_co.aospa.sense.xml",
@@ -39,72 +44,48 @@ android_app {
     platform_apis: true,
     privileged: true,
     certificate: "platform",
+    compile_multilib: "64",
     optimize: {
         enabled: false,
     },
 }
 
-cc_prebuilt_library_shared {
-    name: "libFaceDetectCA",
-    strip: {
-        none: true,
-    },
-    target: {
-        android_arm64: { srcs: [ "lib/libFaceDetectCA.so" ] },
-    },
-
-    compile_multilib: "64",
-    check_elf_files: false,
-    prefer: true,
-}
-
-cc_prebuilt_library_shared {
-    name: "libmegface_sense",
-    stem: "libmegface",
-    strip: {
-        none: true,
-    },
-    target: {
-        android_arm64: { srcs: [ "lib/libmegface.so" ] },
-    },
-
-    compile_multilib: "64",
-    check_elf_files: false,
-    prefer: true,
-}
-
-cc_prebuilt_library_shared {
-    name: "libMegviiUnlock",
-    strip: {
-        none: true,
-    },
-    target: {
-        android_arm64: { srcs: [ "lib/libMegviiUnlock.so" ] },
-    },
-
-    compile_multilib: "64",
-    check_elf_files: false,
-    prefer: true,
-}
-
-cc_prebuilt_library_shared {
-    name: "libMegviiUnlock-jni-1.2",
-    strip: {
-        none: true,
-    },
-    target: {
-        android_arm64: { srcs: [ "lib/libMegviiUnlock-jni-1.2.so" ] },
-    },
-
-    compile_multilib: "64",
-    check_elf_files: false,
-    prefer: true,
-}
-
-java_import {
-    name: "vendor.aospa.biometrics.face.impl",
-    jars: ["lib/vendorImplPrebuilt.jar"],
+cc_library_shared {
+    name: "libparanoidsense_jni",
+    srcs: [
+        "jni/face_engine.cpp",
+        "jni/sense_jni.cpp",
+    ],
+    static_libs: [
+        "libncnn_sense",
+        "libomp",
+    ],
+    shared_libs: [
+        "libandroid",
+        "libjnigraphics",
+        "liblog",
+    ],
+    cppflags: [
+        "-O3",
+        "-Wall",
+        "-Wextra",
+    ],
+    stl: "c++_static",
     sdk_version: "current",
+    compile_multilib: "64",
+}
+
+cc_prebuilt_library_static {
+    name: "libncnn_sense",
+    target: {
+        android_arm64: {
+            srcs: ["third_party/ncnn/arm64-v8a/lib/libncnn.a"],
+            export_include_dirs: ["third_party/ncnn/arm64-v8a/include/ncnn"],
+        },
+    },
+    stl: "c++_static",
+    sdk_version: "current",
+    compile_multilib: "64",
 }
 
 prebuilt_etc {

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.Camera
 import android.hardware.biometrics.BiometricFaceConstants
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.*
 import android.util.Log
@@ -43,6 +44,7 @@ class SenseService : Service() {
     private var mService: SenseServiceWrapper? = null
     private var mVendorImpl: Vendor? = null
     private var mCameraId = 0
+    private var mCameraSensorOrientation = 270
     private var mChallengeCount = 0
     private var mUserId = 0
     private var mAuthenticationErrorCount = 0
@@ -104,7 +106,9 @@ class SenseService : Service() {
                 if (Util.IS_DEBUG_LOGGING) {
                     Log.d(TAG, "handleData start")
                 }
-                val result = mVendorImpl!!.compare(data, width, height, 0, true, true, imageData)
+                val result = mVendorImpl!!.compare(
+                    data, width, height, mCameraSensorOrientation, true, true, imageData
+                )
                 if (Util.IS_DEBUG_LOGGING) Log.d(
                     TAG, "handlePreviewData result = " + result +
                             " run: fake = " + imageData[0] + ", low = " + imageData[1] +
@@ -141,7 +145,6 @@ class SenseService : Service() {
                             )
                         )
                     }
-                    stopAuthentication()
                 } catch (e: RemoteException) {
                     e.printStackTrace()
                 }
@@ -172,11 +175,12 @@ class SenseService : Service() {
             angle: Int
         ): Int {
             val imageData = IntArray(1)
+            val effectiveAngle = if (angle != 0) angle else mCameraSensorOrientation
             val result = mVendorImpl!!.saveFeature(
                 data,
                 width,
                 height,
-                angle,
+                effectiveAngle,
                 true,
                 mSavedFeature,
                 mImage,
@@ -249,6 +253,7 @@ class SenseService : Service() {
         if (Util.IS_DEBUG_LOGGING) Log.i(TAG, "onCreate")
         mCameraManager = getSystemService(CameraManager::class.java)
         mCameraId = CameraUtil.getCameraId(this)
+        mCameraSensorOrientation = resolveCameraSensorOrientation(mCameraId)
         mService = SenseServiceWrapper()
         val handlerThread = HandlerThread(TAG, -2)
         handlerThread.start()
@@ -289,6 +294,17 @@ class SenseService : Service() {
         }
         mVendorImpl!!.release()
         unregisterReceiver(mReceiver)
+    }
+
+    private fun resolveCameraSensorOrientation(cameraId: Int): Int {
+        if (cameraId < 0) return 270
+        return try {
+            val characteristics = mCameraManager?.getCameraCharacteristics(cameraId.toString())
+            characteristics?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 270
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to query sensor orientation for camera $cameraId", e)
+            270
+        }
     }
 
     private fun onAuthenticated() {

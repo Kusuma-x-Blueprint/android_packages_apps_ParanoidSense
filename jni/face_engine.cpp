@@ -37,6 +37,8 @@ constexpr const char* kRecParamAsset = "models/mobilefacenet.param";
 constexpr const char* kRecBinAsset = "models/mobilefacenet.bin";
 constexpr const char* kLiveParamAsset = "models/minifasnet_v2.param";
 constexpr const char* kLiveBinAsset = "models/minifasnet_v2.bin";
+constexpr const char* kEyeParamAsset = "models/pfld.param";
+constexpr const char* kEyeBinAsset = "models/pfld.bin";
 
 // 320x320 balances speed (~25-40ms on Cortex-A53) and detection accuracy.
 constexpr int kDetInputSize = 320;
@@ -48,6 +50,9 @@ constexpr int kRecInputSize = 112;
 // MiniFASNetV2 (Silent-Face-Anti-Spoofing): 80x80 BGR crop at 2.7x face scale.
 constexpr int kLiveInputSize = 80;
 constexpr float kLiveCropScale = 2.7f;
+
+// 106-point facial landmark model (ZQCNN fl.param): 112x112 BGR face crop.
+constexpr int kEyeInputSize = 112;
 
 // Standard ArcFace / InsightFace 112x112 5-point reference landmarks.
 constexpr float kRefLandmarks[5][2] = {
@@ -334,6 +339,7 @@ bool NcnnFaceEngine::Init(AAssetManager* asset_manager, int num_threads) {
     configure_opt(det_net_.opt);
     configure_opt(rec_net_.opt);
     configure_opt(live_net_.opt);
+    configure_opt(eye_net_.opt);
 
     if (det_net_.load_param(asset_manager, kDetParamAsset) != 0 ||
         det_net_.load_model(asset_manager, kDetBinAsset) != 0) {
@@ -361,9 +367,18 @@ bool NcnnFaceEngine::Init(AAssetManager* asset_manager, int num_threads) {
         LOGW("MiniFASNetV2 liveness model not found in assets; running without FAS");
     }
 
+    if (eye_net_.load_param(asset_manager, kEyeParamAsset) == 0 &&
+        eye_net_.load_model(asset_manager, kEyeBinAsset) == 0) {
+        eye_loaded_ = true;
+    } else {
+        eye_loaded_ = false;
+        eye_net_.clear();
+        LOGW("Landmark model not found in assets; require-eyes check disabled");
+    }
+
     initialized_ = true;
-    LOGI("NcnnFaceEngine initialized (threads=%d, liveness=%d)",
-         num_threads_, live_loaded_ ? 1 : 0);
+    LOGI("NcnnFaceEngine initialized (threads=%d, liveness=%d, eyes=%d)",
+         num_threads_, live_loaded_ ? 1 : 0, eye_loaded_ ? 1 : 0);
     return true;
 }
 
@@ -375,11 +390,13 @@ void NcnnFaceEngine::Release() {
     det_net_.clear();
     rec_net_.clear();
     live_net_.clear();
+    eye_net_.clear();
     rgb_raw_.clear();
     rgb_raw_.shrink_to_fit();
     rgb_rotated_.clear();
     rgb_rotated_.shrink_to_fit();
     live_loaded_ = false;
+    eye_loaded_ = false;
     initialized_ = false;
     LOGI("NcnnFaceEngine released");
 }
@@ -542,6 +559,67 @@ float NcnnFaceEngine::RunLiveness(
     return std::clamp(out[1], 0.0f, 1.0f);
 }
 
+float NcnnFaceEngine::ComputeEyeAspectRatio(
+    const uint8_t* rgb,
+    int width,
+    int height,
+    const FaceObject& face) {
+
+    if (!eye_loaded_) {
+        return 1.0f;
+    }
+
+    const int x1 = std::clamp(static_cast<int>(face.x1), 0, width - 1);
+    const int y1 = std::clamp(static_cast<int>(face.y1), 0, height - 1);
+    const int x2 = std::clamp(static_cast<int>(face.x2), x1 + 1, width);
+    const int y2 = std::clamp(static_cast<int>(face.y2), y1 + 1, height);
+    const int roi_w = x2 - x1;
+    const int roi_h = y2 - y1;
+
+    ncnn::Mat in = ncnn::Mat::from_pixels_roi_resize(
+        rgb, ncnn::Mat::PIXEL_RGB2BGR,
+        width, height,
+        x1, y1, roi_w, roi_h,
+        kEyeInputSize, kEyeInputSize);
+
+    const float mean_vals[3] = {127.5f, 127.5f, 127.5f};
+    const float norm_vals[3] = {0.0078125f, 0.0078125f, 0.0078125f};
+    in.substract_mean_normalize(mean_vals, norm_vals);
+
+    const auto& eye_inputs = eye_net_.input_names();
+    const auto& eye_outputs = eye_net_.output_names();
+    if (eye_inputs.empty() || eye_outputs.empty()) {
+        return 1.0f;
+    }
+
+    ncnn::Extractor ex = eye_net_.create_extractor();
+    ex.input(eye_inputs[0], in);
+
+    ncnn::Mat out;
+    if (ex.extract(eye_outputs[0], out) != 0 || out.total() < 212) {
+        return 1.0f;
+    }
+
+    auto pt_dist = [&](int idx_a, int idx_b) -> float {
+        const float dx = (out[2 * idx_a] - out[2 * idx_b]) * static_cast<float>(roi_w);
+        const float dy = (out[2 * idx_a + 1] - out[2 * idx_b + 1]) * static_cast<float>(roi_h);
+        return std::sqrt(dx * dx + dy * dy);
+    };
+
+    // SenseTime / ZQCNN 106-point eye contours:
+    //   Left eye:  52(outer), 53(top1), 72(top-mid), 54(top2), 55(inner), 56(bot2), 73(bot-mid), 57(bot1), 104(center)
+    //   Right eye: 58(inner), 59(top1), 75(top-mid), 60(top2), 61(outer), 62(bot2), 76(bot-mid), 63(bot1), 105(center)
+    const float left_h = pt_dist(52, 55);
+    const float right_h = pt_dist(58, 61);
+    if (left_h < 1e-3f || right_h < 1e-3f) {
+        return 1.0f;
+    }
+
+    const float left_ear = (pt_dist(53, 57) + pt_dist(72, 73) + pt_dist(54, 56)) / (3.0f * left_h);
+    const float right_ear = (pt_dist(59, 63) + pt_dist(75, 76) + pt_dist(60, 62)) / (3.0f * right_h);
+    return 0.5f * (left_ear + right_ear);
+}
+
 bool NcnnFaceEngine::ComputeEmbedding(
     const uint8_t* aligned_rgb_112,
     std::vector<float>& embedding) {
@@ -591,7 +669,9 @@ ExtractResult NcnnFaceEngine::ExtractEmbedding(
     int rotation_degrees,
     bool check_liveness,
     bool strict_quality,
-    float liveness_threshold) {
+    float liveness_threshold,
+    bool require_eyes,
+    float eye_threshold) {
 
     ExtractResult result;
     std::lock_guard<std::mutex> lock(mutex_);
@@ -734,7 +814,16 @@ ExtractResult NcnnFaceEngine::ExtractEmbedding(
         result.liveness_score = 1.0f;
     }
 
-    // 8. Extract L2-normalized face embedding
+    // 8. Require open eyes (106-point EAR) when enabled
+    if (require_eyes && eye_loaded_ && eye_threshold > 0.0f) {
+        const float ear = ComputeEyeAspectRatio(rgb_upright, upright_w, upright_h, face);
+        if (ear < eye_threshold) {
+            result.status_code = kStatusEyesClosed;
+            return result;
+        }
+    }
+
+    // 9. Extract L2-normalized face embedding
     if (!ComputeEmbedding(aligned_rgb, result.embedding)) {
         result.status_code = kStatusFailed;
         return result;

@@ -71,7 +71,11 @@ class PreferenceHelper(context: Context) {
     }
 
     fun getBooleanValueByKey(key: String?): Boolean {
-        return PreferenceManager.getDefaultSharedPreferences(mContext).getBoolean(key, false)
+        return getBooleanValueByKey(key, false)
+    }
+
+    fun getBooleanValueByKey(key: String?, defaultValue: Boolean): Boolean {
+        return PreferenceManager.getDefaultSharedPreferences(mContext).getBoolean(key, defaultValue)
     }
 
     init {

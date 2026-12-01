@@ -77,7 +77,9 @@ class NcnnFaceEngine(
         rotationDegrees: Int,
         checkLiveness: Boolean,
         strictQuality: Boolean,
-        livenessThreshold: Float
+        livenessThreshold: Float,
+        requireEyes: Boolean,
+        eyeThreshold: Float
     ): FaceEngine.Result = synchronized(lock) {
         if (nativeHandle == 0L) {
             return FaceEngine.Result(statusCode = Constants.MSG_UNLOCK_FAILED)
@@ -93,6 +95,8 @@ class NcnnFaceEngine(
             checkLiveness,
             strictQuality,
             livenessThreshold,
+            requireEyes,
+            eyeThreshold,
             embedding,
             meta
         )
@@ -118,6 +122,8 @@ class NcnnFaceEngine(
         checkLiveness: Boolean,
         strictQuality: Boolean,
         livenessThreshold: Float,
+        requireEyes: Boolean,
+        eyeThreshold: Float,
         outEmbedding: FloatArray,
         outMeta: FloatArray
     ): Int

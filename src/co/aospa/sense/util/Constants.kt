@@ -6,6 +6,7 @@ object Constants {
     const val EXTRA_KEY_LAUNCHED_CONFIRM = "launched_confirm_lock"
     const val SHARED_KEY_ENROLL_TOKEN = "token"
     const val SHARED_KEY_FACE_ID = "name"
+    const val SHARED_KEY_REQUIRE_EYES = "require_eyes"
 
     const val MSG_UNLOCK_DARKLIGHT = 30
     const val MSG_UNLOCK_FACE_BLUR = 28
@@ -20,6 +21,7 @@ object Constants {
     const val MSG_UNLOCK_FACE_SCALE_TOO_SMALL = 6
     const val MSG_UNLOCK_FAILED = 3
     const val MSG_UNLOCK_HALF_SHADOW = 32
+    const val MSG_UNLOCK_EYES_CLOSED = 33
     const val MSG_UNLOCK_HIGHLIGHT = 31
     const val MSG_UNLOCK_KEEP = 19
 }

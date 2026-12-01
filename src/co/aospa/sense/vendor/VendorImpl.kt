@@ -38,6 +38,8 @@ class VendorImpl @JvmOverloads constructor(
     private val stateLock = Any()
 
     private var initialized = false
+    @Volatile
+    private var requireEyes = true
     private val pendingEnrollEmbeddings = ArrayList<FloatArray>(TARGET_ENROLL_SAMPLES)
     private var lastEnrollSampleTimeMs = 0L
     private var enrolledTemplates: Map<Int, List<FloatArray>> = emptyMap()
@@ -202,7 +204,9 @@ class VendorImpl @JvmOverloads constructor(
                 rotationDegrees = angle,
                 checkLiveness = isLive,
                 strictQuality = false,
-                livenessThreshold = getLivenessThreshold()
+                livenessThreshold = getLivenessThreshold(),
+                requireEyes = requireEyes,
+                eyeThreshold = getEyeThreshold()
             )
             if (result.statusCode != RESULT_OK || result.embedding == null) {
                 populateDebugMetrics(imageDataOut, result, -1.0f)
@@ -252,6 +256,11 @@ class VendorImpl @JvmOverloads constructor(
         return templateStore.getTemplateCount()
     }
 
+    override fun setRequireEyes(enable: Boolean) {
+        requireEyes = enable
+        if (Util.IS_DEBUG_LOGGING) Log.d(TAG, "setRequireEyes=$enable")
+    }
+
     private fun populateDebugMetrics(
         imageDataOut: IntArray?,
         result: FaceEngine.Result,
@@ -272,6 +281,10 @@ class VendorImpl @JvmOverloads constructor(
         return readFloatProperty(PROP_LIVENESS_THRESHOLD, DEFAULT_LIVENESS_THRESHOLD)
     }
 
+    private fun getEyeThreshold(): Float {
+        return readFloatProperty(PROP_EYE_THRESHOLD, DEFAULT_EYE_THRESHOLD)
+    }
+
     private fun readFloatProperty(key: String, defaultValue: Float): Float {
         val raw = SystemProperties.get(key, "")
         return if (raw.isNullOrBlank()) {
@@ -290,7 +303,9 @@ class VendorImpl @JvmOverloads constructor(
         private const val MAX_REDUNDANT_SAMPLE_SIMILARITY = 0.96f
         private const val DEFAULT_SIMILARITY_THRESHOLD = 0.65f
         private const val DEFAULT_LIVENESS_THRESHOLD = 0.65f
+        private const val DEFAULT_EYE_THRESHOLD = 0.19f
         private const val PROP_SIMILARITY_THRESHOLD = "persist.sys.sense.similarity_threshold"
         private const val PROP_LIVENESS_THRESHOLD = "persist.sys.sense.liveness_threshold"
+        private const val PROP_EYE_THRESHOLD = "persist.sys.sense.eye_threshold"
     }
 }

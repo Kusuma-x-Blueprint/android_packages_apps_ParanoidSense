@@ -41,6 +41,7 @@ constexpr int kStatusFaceNotComplete = 29;
 constexpr int kStatusDarkLight = 30;
 constexpr int kStatusHighlight = 31;
 constexpr int kStatusHalfShadow = 32;
+constexpr int kStatusEyesClosed = 33;
 
 struct FaceObject {
     float x1 = 0.0f;
@@ -75,7 +76,9 @@ public:
         int rotation_degrees,
         bool check_liveness,
         bool strict_quality,
-        float liveness_threshold);
+        float liveness_threshold,
+        bool require_eyes,
+        float eye_threshold);
 
 private:
     bool DetectFaces(
@@ -97,6 +100,12 @@ private:
         int height,
         const FaceObject& face);
 
+    float ComputeEyeAspectRatio(
+        const uint8_t* rgb,
+        int width,
+        int height,
+        const FaceObject& face);
+
     bool ComputeEmbedding(
         const uint8_t* aligned_rgb_112,
         std::vector<float>& embedding);
@@ -104,11 +113,13 @@ private:
     std::mutex mutex_;
     bool initialized_ = false;
     bool live_loaded_ = false;
+    bool eye_loaded_ = false;
     int num_threads_ = 4;
 
     ncnn::Net det_net_;
     ncnn::Net rec_net_;
     ncnn::Net live_net_;
+    ncnn::Net eye_net_;
 
     // Reusable per-frame scratch buffers to avoid heap churn on low-end SoCs.
     std::vector<uint8_t> rgb_raw_;

@@ -94,6 +94,8 @@ Java_co_aospa_sense_vendor_NcnnFaceEngine_nativeExtractEmbedding(
     jboolean check_liveness,
     jboolean strict_quality,
     jfloat liveness_threshold,
+    jboolean require_eyes,
+    jfloat eye_threshold,
     jfloatArray out_embedding,
     jfloatArray out_meta) {
 
@@ -114,7 +116,9 @@ Java_co_aospa_sense_vendor_NcnnFaceEngine_nativeExtractEmbedding(
         static_cast<int>(rotation_degrees),
         check_liveness == JNI_TRUE,
         strict_quality == JNI_TRUE,
-        static_cast<float>(liveness_threshold));
+        static_cast<float>(liveness_threshold),
+        require_eyes == JNI_TRUE,
+        static_cast<float>(eye_threshold));
 
     env->ReleaseByteArrayElements(nv21_array, nv21_ptr, JNI_ABORT);
 

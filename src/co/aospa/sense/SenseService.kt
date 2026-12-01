@@ -264,6 +264,9 @@ class SenseService : Service() {
         mWorkHandler = FaceHandler(handlerThread.looper)
         mPreferenceHelper = PreferenceHelper(this)
         mVendorImpl = VendorImpl(this)
+        mVendorImpl!!.setRequireEyes(
+            mPreferenceHelper!!.getBooleanValueByKey(Constants.SHARED_KEY_REQUIRE_EYES, true)
+        )
         mUserId = Util.getUserId(this)
         if (!Util.isFaceUnlockDisabledByDPM(this) && Util.isFaceUnlockEnrolled(this)) {
             mWorkHandler!!.post { mVendorImpl!!.init() }
@@ -359,6 +362,7 @@ class SenseService : Service() {
             Constants.MSG_UNLOCK_DARKLIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_DARK
             Constants.MSG_UNLOCK_HIGHLIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_BRIGHT
             Constants.MSG_UNLOCK_HALF_SHADOW -> BiometricFaceConstants.FACE_ACQUIRED_INSUFFICIENT
+            Constants.MSG_UNLOCK_EYES_CLOSED -> BiometricFaceConstants.FACE_ACQUIRED_POOR_GAZE
             else -> return
         }
         val nowMs = SystemClock.elapsedRealtime()
@@ -481,10 +485,21 @@ class SenseService : Service() {
 
     private inner class SenseServiceWrapper : ISenseService.Stub() {
         override fun getFeature(feature: Int, faceId: Int): Boolean {
+            if (feature == BiometricFaceConstants.FEATURE_REQUIRE_ATTENTION) {
+                return mPreferenceHelper!!.getBooleanValueByKey(
+                    Constants.SHARED_KEY_REQUIRE_EYES,
+                    true
+                )
+            }
             return false
         }
 
-        override fun setFeature(feature: Int, enable: Boolean, cryptoToken: ByteArray?, faceId: Int) {}
+        override fun setFeature(feature: Int, enable: Boolean, cryptoToken: ByteArray?, faceId: Int) {
+            if (feature == BiometricFaceConstants.FEATURE_REQUIRE_ATTENTION) {
+                mPreferenceHelper!!.saveBooleanValue(Constants.SHARED_KEY_REQUIRE_EYES, enable)
+                mVendorImpl?.setRequireEyes(enable)
+            }
+        }
 
         override fun setCallback(faceServiceReceiver: ISenseServiceReceiver?) {
             mSenseReceiver = faceServiceReceiver
@@ -507,6 +522,10 @@ class SenseService : Service() {
                 }
             } else {
                 mEnrollToken = cryptoToken
+                val requireEyes = disabledFeatures == null ||
+                    !disabledFeatures.contains(BiometricFaceConstants.FEATURE_REQUIRE_ATTENTION)
+                mPreferenceHelper!!.saveBooleanValue(Constants.SHARED_KEY_REQUIRE_EYES, requireEyes)
+                mVendorImpl?.setRequireEyes(requireEyes)
                 val faceId: Int = mPreferenceHelper!!.getIntValueByKey(Constants.SHARED_KEY_FACE_ID)
                 if (faceId > 0) {
                     mVendorImpl!!.deleteFeature(faceId - 1)

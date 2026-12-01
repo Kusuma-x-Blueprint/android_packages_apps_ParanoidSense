@@ -56,6 +56,8 @@ class SenseService : Service() {
     private var mOnLockoutTimer = false
     private var mUserUnlocked = false
     private var mIsAuthenticated = false
+    private var mLastAcquiredTimeMs = 0L
+    private var mLastAcquiredInfo = -1
 
     private val mLockoutLock = Any()
     private val mAuthErrorLock = Any()
@@ -121,6 +123,8 @@ class SenseService : Service() {
                     if (result == 0) {
                         mIsAuthenticated = true
                         mCameraAuthController!!.stop()
+                    } else {
+                        maybeSendAcquiredHint(result)
                     }
                 }
                 return result
@@ -335,7 +339,44 @@ class SenseService : Service() {
             mCameraAuthController?.stop()
             mCameraAuthController = null
         }
+        mLastAcquiredTimeMs = 0L
+        mLastAcquiredInfo = -1
         mVendorImpl!!.compareStop()
+    }
+
+    private fun maybeSendAcquiredHint(resultCode: Int) {
+        val acquiredInfo = when (resultCode) {
+            Constants.MSG_UNLOCK_FACE_NOT_FOUND -> BiometricFaceConstants.FACE_ACQUIRED_NOT_DETECTED
+            Constants.MSG_UNLOCK_FACE_SCALE_TOO_SMALL -> BiometricFaceConstants.FACE_ACQUIRED_TOO_FAR
+            Constants.MSG_UNLOCK_FACE_SCALE_TOO_LARGE -> BiometricFaceConstants.FACE_ACQUIRED_TOO_CLOSE
+            Constants.MSG_UNLOCK_FACE_OFFSET_LEFT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_LEFT
+            Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_RIGHT
+            Constants.MSG_UNLOCK_FACE_ROTATED_LEFT,
+            Constants.MSG_UNLOCK_FACE_ROTATED_RIGHT -> BiometricFaceConstants.FACE_ACQUIRED_PAN_TOO_EXTREME
+            Constants.MSG_UNLOCK_FACE_MULTI -> BiometricFaceConstants.FACE_ACQUIRED_INSUFFICIENT
+            Constants.MSG_UNLOCK_FACE_BLUR -> BiometricFaceConstants.FACE_ACQUIRED_TOO_MUCH_MOTION
+            Constants.MSG_UNLOCK_FACE_NOT_COMPLETE -> BiometricFaceConstants.FACE_ACQUIRED_NOT_DETECTED
+            Constants.MSG_UNLOCK_DARKLIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_DARK
+            Constants.MSG_UNLOCK_HIGHLIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_BRIGHT
+            Constants.MSG_UNLOCK_HALF_SHADOW -> BiometricFaceConstants.FACE_ACQUIRED_INSUFFICIENT
+            else -> return
+        }
+        val nowMs = SystemClock.elapsedRealtime()
+        val minIntervalMs = if (acquiredInfo == mLastAcquiredInfo) {
+            ACQUIRED_REPEAT_THROTTLE_MS
+        } else {
+            ACQUIRED_CHANGE_THROTTLE_MS
+        }
+        if (nowMs - mLastAcquiredTimeMs < minIntervalMs) {
+            return
+        }
+        mLastAcquiredTimeMs = nowMs
+        mLastAcquiredInfo = acquiredInfo
+        try {
+            mSenseReceiver?.onAcquired(mUserId, acquiredInfo, 0)
+        } catch (e: RemoteException) {
+            e.printStackTrace()
+        }
     }
 
     private fun stopCurrentWork() {
@@ -656,6 +697,8 @@ class SenseService : Service() {
         private const val DEFAULT_IDLE_TIMEOUT_MS = (3600000 * 4 // 4 hours
                 ).toLong()
         private const val FAIL_LOCKOUT_TIMEOUT_MS: Long = 30000 // 30 seconds
+        private const val ACQUIRED_REPEAT_THROTTLE_MS = 1000L
+        private const val ACQUIRED_CHANGE_THROTTLE_MS = 500L
         private const val MAX_FAILED_ATTEMPTS_LOCKOUT_PERMANENT = 10
         private const val MAX_FAILED_ATTEMPTS_LOCKOUT_TIMED = 5
         private const val MSG_CHALLENGE_TIMEOUT = 100

@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstring>
 #include <android/log.h>
+#include <cpu.h>
 #include <mat.h>
 
 #define LOG_TAG "ParanoidSenseJNI"
@@ -334,13 +335,15 @@ bool NcnnFaceEngine::Init(AAssetManager* asset_manager, int num_threads) {
 
     num_threads_ = std::max(1, num_threads);
 
-    // Cortex-A53 (ARMv8.0-A) lacks FP16 arithmetic ISA; keep FP32/NEON and CPU-only.
-    auto configure_opt = [this](ncnn::Option& opt) {
+    // Enable FP16 kernels only when ARMv8.2+ ASIMDHP is available; older SoCs
+    // such as Cortex-A53 (ARMv8.0-A) and 32-bit ARM stay on FP32/NEON.
+    const bool has_fp16 = ncnn::cpu_support_arm_asimdhp() != 0;
+    auto configure_opt = [this, has_fp16](ncnn::Option& opt) {
         opt.num_threads = num_threads_;
         opt.use_vulkan_compute = false;
-        opt.use_fp16_packed = false;
-        opt.use_fp16_storage = false;
-        opt.use_fp16_arithmetic = false;
+        opt.use_fp16_packed = has_fp16;
+        opt.use_fp16_storage = has_fp16;
+        opt.use_fp16_arithmetic = has_fp16;
         opt.use_packing_layout = true;
     };
 
@@ -385,8 +388,8 @@ bool NcnnFaceEngine::Init(AAssetManager* asset_manager, int num_threads) {
     }
 
     initialized_ = true;
-    LOGI("NcnnFaceEngine initialized (threads=%d, liveness=%d, eyes=%d)",
-         num_threads_, live_loaded_ ? 1 : 0, eye_loaded_ ? 1 : 0);
+    LOGI("NcnnFaceEngine initialized (threads=%d, fp16=%d, liveness=%d, eyes=%d)",
+         num_threads_, has_fp16 ? 1 : 0, live_loaded_ ? 1 : 0, eye_loaded_ ? 1 : 0);
     return true;
 }
 

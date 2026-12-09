@@ -24,7 +24,7 @@
 namespace {
 
 sense::NcnnFaceEngine* FromHandle(jlong handle) {
-    return reinterpret_cast<sense::NcnnFaceEngine*>(handle);
+    return reinterpret_cast<sense::NcnnFaceEngine*>(static_cast<intptr_t>(handle));
 }
 
 } // namespace
@@ -34,7 +34,7 @@ extern "C" {
 JNIEXPORT jlong JNICALL
 Java_co_aospa_sense_vendor_NcnnFaceEngine_nativeCreate(JNIEnv* /*env*/, jobject /*thiz*/) {
     auto* engine = new sense::NcnnFaceEngine();
-    return reinterpret_cast<jlong>(engine);
+    return static_cast<jlong>(reinterpret_cast<intptr_t>(engine));
 }
 
 JNIEXPORT jboolean JNICALL

@@ -44,7 +44,7 @@ android_app {
     platform_apis: true,
     privileged: true,
     certificate: "platform",
-    compile_multilib: "64",
+    compile_multilib: "first",
     optimize: {
         enabled: false,
     },
@@ -57,7 +57,7 @@ cc_library_shared {
         "jni/sense_jni.cpp",
     ],
     static_libs: [
-        "libncnn_sense",
+        "libncnn",
         "libomp",
     ],
     shared_libs: [
@@ -72,20 +72,7 @@ cc_library_shared {
     ],
     stl: "c++_static",
     sdk_version: "current",
-    compile_multilib: "64",
-}
-
-cc_prebuilt_library_static {
-    name: "libncnn_sense",
-    target: {
-        android_arm64: {
-            srcs: ["third_party/ncnn/arm64-v8a/lib/libncnn.a"],
-            export_include_dirs: ["third_party/ncnn/arm64-v8a/include/ncnn"],
-        },
-    },
-    stl: "c++_static",
-    sdk_version: "current",
-    compile_multilib: "64",
+    compile_multilib: "both",
 }
 
 prebuilt_etc {

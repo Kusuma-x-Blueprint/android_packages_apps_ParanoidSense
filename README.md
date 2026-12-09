@@ -16,7 +16,6 @@ Paranoid Sense uses an on-device NCNN inference pipeline (`libparanoidsense_jni`
 
 ## Third-Party Components
 
-- **NCNN** (`third_party/ncnn/`): BSD-3-Clause (Tencent).
 - **YuNet** (`assets/models/yunet.*`): MIT (OpenCV Zoo `face_detection_yunet_2023mar`).
 - **SFace** (`assets/models/sface.*`): Apache-2.0 (OpenCV Zoo `face_recognition_sface_2021dec`, FP16).
 - **MiniFASNetV2** (`assets/models/minifasnet_v2.*`): Apache-2.0 (Minivision `Silent-Face-Anti-Spoofing`).

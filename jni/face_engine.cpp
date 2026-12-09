@@ -31,8 +31,8 @@ namespace sense {
 
 namespace {
 
-constexpr const char* kDetParamAsset = "models/scrfd_500m_kps.param";
-constexpr const char* kDetBinAsset = "models/scrfd_500m_kps.bin";
+constexpr const char* kDetParamAsset = "models/yunet.param";
+constexpr const char* kDetBinAsset = "models/yunet.bin";
 constexpr const char* kRecParamAsset = "models/mobilefacenet.param";
 constexpr const char* kRecBinAsset = "models/mobilefacenet.bin";
 constexpr const char* kLiveParamAsset = "models/minifasnet_v2.param";
@@ -40,14 +40,14 @@ constexpr const char* kLiveBinAsset = "models/minifasnet_v2.bin";
 constexpr const char* kEyeParamAsset = "models/pfld.param";
 constexpr const char* kEyeBinAsset = "models/pfld.bin";
 
-// 320x320 balances speed (~25-40ms on Cortex-A53) and detection accuracy.
+// YuNet (OpenCV Zoo, MIT): 320x320 BGR input.
 constexpr int kDetInputSize = 320;
-constexpr float kDetProbThreshold = 0.55f;
-constexpr float kDetNmsThreshold = 0.40f;
+constexpr float kDetProbThreshold = 0.60f;
+constexpr float kDetNmsThreshold = 0.35f;
 
 constexpr int kRecInputSize = 112;
 
-// MiniFASNetV2 (Silent-Face-Anti-Spoofing): 80x80 BGR crop at 2.7x face scale.
+// MiniFASNetV2 (Silent-Face-Anti-Spoofing, Apache-2.0): 80x80 BGR crop at 2.7x face scale.
 constexpr int kLiveInputSize = 80;
 constexpr float kLiveCropScale = 2.7f;
 
@@ -100,69 +100,75 @@ void ApplyNms(std::vector<FaceObject>& proposals, float nms_threshold) {
     proposals.swap(kept);
 }
 
-void DecodeScrfdStride(
+void DecodeYunetStride(
     int stride,
-    const ncnn::Mat& score_blob,
+    const ncnn::Mat& cls_blob,
+    const ncnn::Mat& obj_blob,
     const ncnn::Mat& bbox_blob,
     const ncnn::Mat& kps_blob,
     float prob_threshold,
     std::vector<FaceObject>& proposals) {
 
-    // nihui's scrfd_500m_kps-opt2 outputs 3D feature maps:
-    //   score: (c=2, h=feat_h, w=feat_w)
-    //   bbox:  (c=8, h=feat_h, w=feat_w)
-    //   kps:   (c=20, h=feat_h, w=feat_w)
-    if (score_blob.empty() || bbox_blob.empty()) {
+    // OpenCV Zoo YuNet 2023mar outputs per stride (1 anchor per grid cell):
+    //   cls:  (h=feat_h*feat_w, w=1)
+    //   obj:  (h=feat_h*feat_w, w=1)
+    //   bbox: (c=4,  h=feat_h, w=feat_w) -> [dx, dy, dw, dh]
+    //   kps:  (c=10, h=feat_h, w=feat_w) -> 5x [kx, ky]
+    if (cls_blob.empty() || obj_blob.empty() || bbox_blob.empty()) {
         return;
     }
 
-    const int num_anchors = score_blob.c;
-    const int feat_h = score_blob.h;
-    const int feat_w = score_blob.w;
-    if (num_anchors <= 0 || bbox_blob.c < num_anchors * 4) {
+    const int feat_h = bbox_blob.h;
+    const int feat_w = bbox_blob.w;
+    const int total_cells = feat_h * feat_w;
+    if (bbox_blob.c < 4 || static_cast<int>(cls_blob.total()) < total_cells ||
+        static_cast<int>(obj_blob.total()) < total_cells) {
         return;
     }
-    const bool has_kps = !kps_blob.empty() && kps_blob.c >= num_anchors * 10;
+    const bool has_kps = !kps_blob.empty() && kps_blob.c >= 10 &&
+                         kps_blob.h == feat_h && kps_blob.w == feat_w;
 
-    for (int a = 0; a < num_anchors; ++a) {
-        const ncnn::Mat score_ch = score_blob.channel(a);
-        const ncnn::Mat dx1_ch = bbox_blob.channel(a * 4 + 0);
-        const ncnn::Mat dy1_ch = bbox_blob.channel(a * 4 + 1);
-        const ncnn::Mat dx2_ch = bbox_blob.channel(a * 4 + 2);
-        const ncnn::Mat dy2_ch = bbox_blob.channel(a * 4 + 3);
+    const ncnn::Mat dx_ch = bbox_blob.channel(0);
+    const ncnn::Mat dy_ch = bbox_blob.channel(1);
+    const ncnn::Mat dw_ch = bbox_blob.channel(2);
+    const ncnn::Mat dh_ch = bbox_blob.channel(3);
 
-        for (int y = 0; y < feat_h; ++y) {
-            const float cy = static_cast<float>(y * stride);
-            const float* score_row = score_ch.row(y);
-            const float* dx1_row = dx1_ch.row(y);
-            const float* dy1_row = dy1_ch.row(y);
-            const float* dx2_row = dx2_ch.row(y);
-            const float* dy2_row = dy2_ch.row(y);
+    for (int y = 0; y < feat_h; ++y) {
+        const float* dx_row = dx_ch.row(y);
+        const float* dy_row = dy_ch.row(y);
+        const float* dw_row = dw_ch.row(y);
+        const float* dh_row = dh_ch.row(y);
 
-            for (int x = 0; x < feat_w; ++x) {
-                const float score = score_row[x];
-                if (score < prob_threshold) {
-                    continue;
-                }
-
-                const float cx = static_cast<float>(x * stride);
-                FaceObject obj;
-                obj.score = score;
-                obj.x1 = cx - dx1_row[x] * stride;
-                obj.y1 = cy - dy1_row[x] * stride;
-                obj.x2 = cx + dx2_row[x] * stride;
-                obj.y2 = cy + dy2_row[x] * stride;
-
-                if (has_kps) {
-                    for (int k = 0; k < 5; ++k) {
-                        const float kx = kps_blob.channel(a * 10 + 2 * k).row(y)[x];
-                        const float ky = kps_blob.channel(a * 10 + 2 * k + 1).row(y)[x];
-                        obj.landmarks[2 * k] = cx + kx * stride;
-                        obj.landmarks[2 * k + 1] = cy + ky * stride;
-                    }
-                }
-                proposals.push_back(obj);
+        for (int x = 0; x < feat_w; ++x) {
+            const int idx = y * feat_w + x;
+            const float cls = std::clamp(cls_blob[idx], 0.0f, 1.0f);
+            const float obj = std::clamp(obj_blob[idx], 0.0f, 1.0f);
+            const float score = std::sqrt(cls * obj);
+            if (score < prob_threshold) {
+                continue;
             }
+
+            const float cx = (static_cast<float>(x) + dx_row[x]) * stride;
+            const float cy = (static_cast<float>(y) + dy_row[x]) * stride;
+            const float bw = std::exp(dw_row[x]) * stride;
+            const float bh = std::exp(dh_row[x]) * stride;
+
+            FaceObject face;
+            face.score = score;
+            face.x1 = cx - 0.5f * bw;
+            face.y1 = cy - 0.5f * bh;
+            face.x2 = cx + 0.5f * bw;
+            face.y2 = cy + 0.5f * bh;
+
+            if (has_kps) {
+                for (int k = 0; k < 5; ++k) {
+                    const float kx = kps_blob.channel(2 * k).row(y)[x];
+                    const float ky = kps_blob.channel(2 * k + 1).row(y)[x];
+                    face.landmarks[2 * k] = (static_cast<float>(x) + kx) * stride;
+                    face.landmarks[2 * k + 1] = (static_cast<float>(y) + ky) * stride;
+                }
+            }
+            proposals.push_back(face);
         }
     }
 }
@@ -343,7 +349,7 @@ bool NcnnFaceEngine::Init(AAssetManager* asset_manager, int num_threads) {
 
     if (det_net_.load_param(asset_manager, kDetParamAsset) != 0 ||
         det_net_.load_model(asset_manager, kDetBinAsset) != 0) {
-        LOGE("Failed to load SCRFD detector model from assets (%s, %s)",
+        LOGE("Failed to load YuNet detector model from assets (%s, %s)",
              kDetParamAsset, kDetBinAsset);
         det_net_.clear();
         return false;
@@ -426,17 +432,14 @@ bool NcnnFaceEngine::DetectFaces(
         new_w = std::max(1, static_cast<int>(std::round(width * scale)));
     }
 
+    // YuNet expects raw [0..255] BGR input (no mean/norm subtraction).
     ncnn::Mat in = ncnn::Mat::from_pixels_resize(
-        rgb, ncnn::Mat::PIXEL_RGB, width, height, new_w, new_h);
+        rgb, ncnn::Mat::PIXEL_RGB2BGR, width, height, new_w, new_h);
 
     const int wpad = kDetInputSize - new_w;
     const int hpad = kDetInputSize - new_h;
     ncnn::Mat in_pad;
     ncnn::copy_make_border(in, in_pad, 0, hpad, 0, wpad, ncnn::BORDER_CONSTANT, 0.0f);
-
-    const float mean_vals[3] = {127.5f, 127.5f, 127.5f};
-    const float norm_vals[3] = {1.0f / 128.0f, 1.0f / 128.0f, 1.0f / 128.0f};
-    in_pad.substract_mean_normalize(mean_vals, norm_vals);
 
     ncnn::Extractor ex = det_net_.create_extractor();
     const auto& det_inputs = det_net_.input_names();
@@ -448,17 +451,19 @@ bool NcnnFaceEngine::DetectFaces(
 
     std::vector<FaceObject> proposals;
     const int strides[3] = {8, 16, 32};
-    const char* score_names[3] = {"score_8", "score_16", "score_32"};
-    const char* bbox_names[3] = {"bbox_8", "bbox_16", "bbox_32"};
-    const char* kps_names[3] = {"kps_8", "kps_16", "kps_32"};
+    const char* cls_names[3] = {"out0", "out1", "out2"};
+    const char* obj_names[3] = {"out3", "out4", "out5"};
+    const char* bbox_names[3] = {"out6", "out7", "out8"};
+    const char* kps_names[3] = {"out9", "out10", "out11"};
 
     for (int i = 0; i < 3; ++i) {
-        ncnn::Mat score_blob, bbox_blob, kps_blob;
-        ex.extract(score_names[i], score_blob);
+        ncnn::Mat cls_blob, obj_blob, bbox_blob, kps_blob;
+        ex.extract(cls_names[i], cls_blob);
+        ex.extract(obj_names[i], obj_blob);
         ex.extract(bbox_names[i], bbox_blob);
         ex.extract(kps_names[i], kps_blob);
-        DecodeScrfdStride(
-            strides[i], score_blob, bbox_blob, kps_blob,
+        DecodeYunetStride(
+            strides[i], cls_blob, obj_blob, bbox_blob, kps_blob,
             kDetProbThreshold, proposals);
     }
 

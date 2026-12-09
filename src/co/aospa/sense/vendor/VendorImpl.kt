@@ -301,7 +301,7 @@ class VendorImpl @JvmOverloads constructor(
         private const val TARGET_ENROLL_SAMPLES = 5
         private const val MIN_ENROLL_SAMPLE_INTERVAL_MS = 250L
         private const val MAX_REDUNDANT_SAMPLE_SIMILARITY = 0.96f
-        private const val DEFAULT_SIMILARITY_THRESHOLD = 0.65f
+        private const val DEFAULT_SIMILARITY_THRESHOLD = 0.42f
         private const val DEFAULT_LIVENESS_THRESHOLD = 0.65f
         private const val DEFAULT_EYE_THRESHOLD = 0.19f
         private const val PROP_SIMILARITY_THRESHOLD = "persist.sys.sense.similarity_threshold"

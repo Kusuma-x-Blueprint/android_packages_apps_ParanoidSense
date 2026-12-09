@@ -284,7 +284,7 @@ class TemplateStore(context: Context) {
         private const val GCM_TAG_LENGTH_BITS = 128
 
         private val MAGIC = byteArrayOf(0x50, 0x53, 0x46, 0x54) // "PSFT"
-        private const val FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = 2
         private const val HEADER_SIZE_BYTES = 16 // magic(4) + version(4) + count(4) + dim(4)
 
         fun l2Normalize(vec: FloatArray): FloatArray {

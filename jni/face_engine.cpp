@@ -33,8 +33,8 @@ namespace {
 
 constexpr const char* kDetParamAsset = "models/yunet.param";
 constexpr const char* kDetBinAsset = "models/yunet.bin";
-constexpr const char* kRecParamAsset = "models/mobilefacenet.param";
-constexpr const char* kRecBinAsset = "models/mobilefacenet.bin";
+constexpr const char* kRecParamAsset = "models/sface.param";
+constexpr const char* kRecBinAsset = "models/sface.bin";
 constexpr const char* kLiveParamAsset = "models/minifasnet_v2.param";
 constexpr const char* kLiveBinAsset = "models/minifasnet_v2.bin";
 constexpr const char* kEyeParamAsset = "models/pfld.param";
@@ -45,6 +45,7 @@ constexpr int kDetInputSize = 320;
 constexpr float kDetProbThreshold = 0.60f;
 constexpr float kDetNmsThreshold = 0.35f;
 
+// SFace (OpenCV Zoo, Apache-2.0): 112x112 BGR input.
 constexpr int kRecInputSize = 112;
 
 // MiniFASNetV2 (Silent-Face-Anti-Spoofing, Apache-2.0): 80x80 BGR crop at 2.7x face scale.
@@ -629,10 +630,10 @@ bool NcnnFaceEngine::ComputeEmbedding(
     const uint8_t* aligned_rgb_112,
     std::vector<float>& embedding) {
 
-    // mobilefacenet.param already includes (x - 127.5) * 0.007813 internally,
-    // so pass raw [0..255] RGB pixels directly.
+    // OpenCV Zoo SFace expects raw [0..255] BGR 112x112 input;
+    // (x - 127.5) * 0.0078125 normalization is baked into sface.param.
     ncnn::Mat in = ncnn::Mat::from_pixels(
-        aligned_rgb_112, ncnn::Mat::PIXEL_RGB, kRecInputSize, kRecInputSize);
+        aligned_rgb_112, ncnn::Mat::PIXEL_RGB2BGR, kRecInputSize, kRecInputSize);
 
     const auto& rec_inputs = rec_net_.input_names();
     const auto& rec_outputs = rec_net_.output_names();

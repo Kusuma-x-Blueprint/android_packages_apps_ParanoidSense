@@ -37,8 +37,8 @@ constexpr const char* kRecParamAsset = "models/sface.param";
 constexpr const char* kRecBinAsset = "models/sface.bin";
 constexpr const char* kLiveParamAsset = "models/minifasnet_v2.param";
 constexpr const char* kLiveBinAsset = "models/minifasnet_v2.bin";
-constexpr const char* kEyeParamAsset = "models/pfld.param";
-constexpr const char* kEyeBinAsset = "models/pfld.bin";
+constexpr const char* kEyeParamAsset = "models/iris_landmark.param";
+constexpr const char* kEyeBinAsset = "models/iris_landmark.bin";
 
 // YuNet (OpenCV Zoo, MIT): 320x320 BGR input.
 constexpr int kDetInputSize = 320;
@@ -52,8 +52,9 @@ constexpr int kRecInputSize = 112;
 constexpr int kLiveInputSize = 80;
 constexpr float kLiveCropScale = 2.7f;
 
-// 106-point facial landmark model (ZQCNN fl.param): 112x112 BGR face crop.
-constexpr int kEyeInputSize = 112;
+// MediaPipe iris_landmark (Google, Apache-2.0): 64x64 RGB eye crop per eye (71 eye landmarks).
+constexpr int kEyeInputSize = 64;
+constexpr float kEyeCropIodScale = 0.85f;
 
 // Standard ArcFace / InsightFace 112x112 5-point reference landmarks.
 constexpr float kRefLandmarks[5][2] = {
@@ -575,54 +576,98 @@ float NcnnFaceEngine::ComputeEyeAspectRatio(
         return 1.0f;
     }
 
-    const int x1 = std::clamp(static_cast<int>(face.x1), 0, width - 1);
-    const int y1 = std::clamp(static_cast<int>(face.y1), 0, height - 1);
-    const int x2 = std::clamp(static_cast<int>(face.x2), x1 + 1, width);
-    const int y2 = std::clamp(static_cast<int>(face.y2), y1 + 1, height);
-    const int roi_w = x2 - x1;
-    const int roi_h = y2 - y1;
-
-    ncnn::Mat in = ncnn::Mat::from_pixels_roi_resize(
-        rgb, ncnn::Mat::PIXEL_RGB2BGR,
-        width, height,
-        x1, y1, roi_w, roi_h,
-        kEyeInputSize, kEyeInputSize);
-
-    const float mean_vals[3] = {127.5f, 127.5f, 127.5f};
-    const float norm_vals[3] = {0.0078125f, 0.0078125f, 0.0078125f};
-    in.substract_mean_normalize(mean_vals, norm_vals);
-
-    const auto& eye_inputs = eye_net_.input_names();
-    const auto& eye_outputs = eye_net_.output_names();
-    if (eye_inputs.empty() || eye_outputs.empty()) {
+    // Crop a square 64x64 RGB ROI around each eye using YuNet's left/right eye landmarks
+    // scaled by inter-ocular distance (IOD) for Google MediaPipe iris_landmark.
+    const float lx = face.landmarks[0];
+    const float ly = face.landmarks[1];
+    const float rx = face.landmarks[2];
+    const float ry = face.landmarks[3];
+    const float iod = std::hypot(rx - lx, ry - ly);
+    if (iod < 4.0f) {
         return 1.0f;
     }
 
-    ncnn::Extractor ex = eye_net_.create_extractor();
-    ex.input(eye_inputs[0], in);
+    const int side = std::max(16, static_cast<int>(std::round(iod * kEyeCropIodScale)));
+    const float norm_vals[3] = {1.0f / 255.0f, 1.0f / 255.0f, 1.0f / 255.0f};
 
-    ncnn::Mat out;
-    if (ex.extract(eye_outputs[0], out) != 0 || out.total() < 212) {
-        return 1.0f;
-    }
+    auto compute_single_eye_ear = [&](float cx_f, float cy_f, bool flip_horizontal, float& ear_out) -> bool {
+        const int cx = static_cast<int>(std::round(cx_f));
+        const int cy = static_cast<int>(std::round(cy_f));
+        int x1 = cx - side / 2;
+        int y1 = cy - side / 2;
+        int x2 = x1 + side;
+        int y2 = y1 + side;
+        if (x1 < 0) { x2 -= x1; x1 = 0; }
+        if (y1 < 0) { y2 -= y1; y1 = 0; }
+        if (x2 > width)  { x1 -= (x2 - width);  x2 = width; }
+        if (y2 > height) { y1 -= (y2 - height); y2 = height; }
 
-    auto pt_dist = [&](int idx_a, int idx_b) -> float {
-        const float dx = (out[2 * idx_a] - out[2 * idx_b]) * static_cast<float>(roi_w);
-        const float dy = (out[2 * idx_a + 1] - out[2 * idx_b + 1]) * static_cast<float>(roi_h);
-        return std::sqrt(dx * dx + dy * dy);
+        x1 = std::clamp(x1, 0, width - 1);
+        y1 = std::clamp(y1, 0, height - 1);
+        const int roi_w = std::clamp(x2 - x1, 1, width - x1);
+        const int roi_h = std::clamp(y2 - y1, 1, height - y1);
+
+        ncnn::Mat in = ncnn::Mat::from_pixels_roi_resize(
+            rgb, ncnn::Mat::PIXEL_RGB,
+            width, height,
+            x1, y1, roi_w, roi_h,
+            kEyeInputSize, kEyeInputSize);
+
+        // MediaPipe iris_landmark is trained on image-left eyes only; horizontally flip
+        // the image-right eye crop so its orientation matches.
+        if (flip_horizontal) {
+            for (int c = 0; c < in.c; ++c) {
+                ncnn::Mat ch = in.channel(c);
+                for (int y = 0; y < ch.h; ++y) {
+                    float* row = ch.row(y);
+                    for (int x = 0; x < ch.w / 2; ++x) {
+                        std::swap(row[x], row[ch.w - 1 - x]);
+                    }
+                }
+            }
+        }
+
+        // MediaPipe iris_landmark expects RGB normalized to [0.0, 1.0] (zero_center: false).
+        in.substract_mean_normalize(nullptr, norm_vals);
+
+        ncnn::Extractor ex = eye_net_.create_extractor();
+        ex.input("in0", in);
+
+        ncnn::Mat out;
+        if (ex.extract("out0", out) != 0 || out.c * out.h * out.w < 71 * 3) {
+            return false;
+        }
+
+        // conv_148 outputs a 3D Mat (c=213, h=1, w=1) where each channel is 16-byte aligned
+        // (cstep=4 floats), so read via out.channel(k)[0] instead of linear out[k].
+        auto val = [&](int k) -> float {
+            return (out.dims == 3 && out.w == 1 && out.h == 1) ? out.channel(k)[0] : out[k];
+        };
+
+        auto pt_dist = [&](int idx_a, int idx_b) -> float {
+            const float dx = val(idx_a * 3) - val(idx_b * 3);
+            const float dy = val(idx_a * 3 + 1) - val(idx_b * 3 + 1);
+            return std::sqrt(dx * dx + dy * dy);
+        };
+
+        // Official MediaPipe iris_landmark 71-point eye contour (iris_renderer_cpu.pbtxt):
+        //   Lower contour (0..8): 0 (outer corner), 3, 4 (center), 5, 8 (inner corner)
+        //   Upper contour (9..14): 9, 10, 11, 12, 13, 14
+        const float horiz = pt_dist(0, 8);
+        if (horiz < 1e-3f) {
+            return false;
+        }
+        ear_out = (pt_dist(10, 3) + pt_dist(11, 4) + pt_dist(12, 4) + pt_dist(13, 5)) / (4.0f * horiz);
+        return true;
     };
 
-    // SenseTime / ZQCNN 106-point eye contours:
-    //   Left eye:  52(outer), 53(top1), 72(top-mid), 54(top2), 55(inner), 56(bot2), 73(bot-mid), 57(bot1), 104(center)
-    //   Right eye: 58(inner), 59(top1), 75(top-mid), 60(top2), 61(outer), 62(bot2), 76(bot-mid), 63(bot1), 105(center)
-    const float left_h = pt_dist(52, 55);
-    const float right_h = pt_dist(58, 61);
-    if (left_h < 1e-3f || right_h < 1e-3f) {
+    float left_ear = 1.0f;
+    float right_ear = 1.0f;
+    if (!compute_single_eye_ear(lx, ly, false, left_ear) ||
+        !compute_single_eye_ear(rx, ry, true, right_ear)) {
         return 1.0f;
     }
 
-    const float left_ear = (pt_dist(53, 57) + pt_dist(72, 73) + pt_dist(54, 56)) / (3.0f * left_h);
-    const float right_ear = (pt_dist(59, 63) + pt_dist(75, 76) + pt_dist(60, 62)) / (3.0f * right_h);
     return 0.5f * (left_ear + right_ear);
 }
 
@@ -820,7 +865,7 @@ ExtractResult NcnnFaceEngine::ExtractEmbedding(
         result.liveness_score = 1.0f;
     }
 
-    // 8. Require open eyes (106-point EAR) when enabled
+    // 8. Require open eyes (MediaPipe iris_landmark 71-point EAR) when enabled
     if (require_eyes && eye_loaded_ && eye_threshold > 0.0f) {
         const float ear = ComputeEyeAspectRatio(rgb_upright, upright_w, upright_h, face);
         if (ear < eye_threshold) {

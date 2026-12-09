@@ -44,6 +44,6 @@ interface FaceEngine {
         strictQuality: Boolean = false,
         livenessThreshold: Float = 0.65f,
         requireEyes: Boolean = false,
-        eyeThreshold: Float = 0.19f
+        eyeThreshold: Float = 0.30f
     ): Result
 }

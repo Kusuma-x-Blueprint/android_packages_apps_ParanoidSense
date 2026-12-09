@@ -1,0 +1,672 @@
+7767517
+670 750
+Input                    in0                      0 1 in0
+Convolution              Conv_0                   1 1 in0 3 0=64 1=3 11=3 12=1 13=2 14=0 15=1 16=1 2=1 3=2 4=0 5=1 6=1728
+Split                    splitncnn_0              1 2 3 4 5
+ReLU                     relu_6                   1 1 4 6
+Permute                  permute_166              1 1 5 7 0=3
+UnaryOp                  neg_0                    1 1 7 8 0=1
+ReLU                     relu_7                   1 1 8 9
+MemoryData               conv2d_prelu/Neg:0       0 1 10 0=64 1=1
+Reshape                  reshape_272              1 1 10 11 0=64 1=1 2=1
+BinaryOp                 mul_1                    2 1 9 11 12 0=2
+Permute                  permute_167              1 1 12 13 0=4
+BinaryOp                 add_2                    2 1 6 13 14 0=0
+Split                    splitncnn_1              1 2 14 15 16
+Convolution              conv_112                 1 1 16 17 0=32 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+Split                    splitncnn_2              1 2 17 18 19
+ReLU                     relu_8                   1 1 18 20
+Permute                  permute_168              1 1 19 21 0=3
+UnaryOp                  neg_3                    1 1 21 22 0=1
+ReLU                     relu_9                   1 1 22 23
+MemoryData               conv2d_1_prelu/Neg:0     0 1 24 0=32 1=1
+Reshape                  reshape_273              1 1 24 25 0=32 1=1 2=1
+BinaryOp                 mul_4                    2 1 23 25 26 0=2
+Permute                  permute_169              1 1 26 27 0=4
+BinaryOp                 add_5                    2 1 20 27 28 0=0
+ConvolutionDepthWise     convdw_327               1 1 28 29 0=32 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=288 7=32
+Convolution              conv_113                 1 1 29 30 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+BinaryOp                 add_6                    2 1 15 30 31 0=0
+Split                    splitncnn_3              1 2 31 32 33
+ReLU                     relu_10                  1 1 32 34
+Permute                  permute_170              1 1 33 35 0=3
+UnaryOp                  neg_7                    1 1 35 36 0=1
+ReLU                     relu_11                  1 1 36 37
+MemoryData               add__xeno_compat__1_prelu/Neg:0 0 1 38 0=64 1=1
+Reshape                  reshape_274              1 1 38 39 0=64 1=1 2=1
+BinaryOp                 mul_8                    2 1 37 39 40 0=2
+Permute                  permute_171              1 1 40 41 0=4
+BinaryOp                 add_9                    2 1 34 41 42 0=0
+Split                    splitncnn_4              1 2 42 43 44
+Convolution              conv_114                 1 1 44 45 0=32 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+Split                    splitncnn_5              1 2 45 46 47
+ReLU                     relu_12                  1 1 46 48
+Permute                  permute_172              1 1 47 49 0=3
+UnaryOp                  neg_10                   1 1 49 50 0=1
+ReLU                     relu_13                  1 1 50 51
+MemoryData               conv2d_3_prelu/Neg:0     0 1 52 0=32 1=1
+Reshape                  reshape_275              1 1 52 53 0=32 1=1 2=1
+BinaryOp                 mul_11                   2 1 51 53 54 0=2
+Permute                  permute_173              1 1 54 55 0=4
+BinaryOp                 add_12                   2 1 48 55 56 0=0
+ConvolutionDepthWise     convdw_328               1 1 56 57 0=32 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=288 7=32
+Convolution              conv_115                 1 1 57 58 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+BinaryOp                 add_13                   2 1 43 58 59 0=0
+Split                    splitncnn_6              1 2 59 60 61
+ReLU                     relu_14                  1 1 60 62
+Permute                  permute_174              1 1 61 63 0=3
+UnaryOp                  neg_14                   1 1 63 64 0=1
+ReLU                     relu_15                  1 1 64 65
+MemoryData               add_1__xeno_compat__1_prelu/Neg:0 0 1 66 0=64 1=1
+Reshape                  reshape_276              1 1 66 67 0=64 1=1 2=1
+BinaryOp                 mul_15                   2 1 65 67 68 0=2
+Permute                  permute_175              1 1 68 69 0=4
+BinaryOp                 add_16                   2 1 62 69 70 0=0
+Split                    splitncnn_7              1 2 70 71 72
+Convolution              conv_116                 1 1 72 73 0=32 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+Split                    splitncnn_8              1 2 73 74 75
+ReLU                     relu_16                  1 1 74 76
+Permute                  permute_176              1 1 75 77 0=3
+UnaryOp                  neg_17                   1 1 77 78 0=1
+ReLU                     relu_17                  1 1 78 79
+MemoryData               conv2d_5_prelu/Neg:0     0 1 80 0=32 1=1
+Reshape                  reshape_277              1 1 80 81 0=32 1=1 2=1
+BinaryOp                 mul_18                   2 1 79 81 82 0=2
+Permute                  permute_177              1 1 82 83 0=4
+BinaryOp                 add_19                   2 1 76 83 84 0=0
+ConvolutionDepthWise     convdw_329               1 1 84 85 0=32 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=288 7=32
+Convolution              conv_117                 1 1 85 86 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+BinaryOp                 add_20                   2 1 71 86 87 0=0
+Split                    splitncnn_9              1 2 87 88 89
+ReLU                     relu_18                  1 1 88 90
+Permute                  permute_178              1 1 89 91 0=3
+UnaryOp                  neg_21                   1 1 91 92 0=1
+ReLU                     relu_19                  1 1 92 93
+MemoryData               add_2__xeno_compat__1_prelu/Neg:0 0 1 94 0=64 1=1
+Reshape                  reshape_278              1 1 94 95 0=64 1=1 2=1
+BinaryOp                 mul_22                   2 1 93 95 96 0=2
+Permute                  permute_179              1 1 96 97 0=4
+BinaryOp                 add_23                   2 1 90 97 98 0=0
+Split                    splitncnn_10             1 2 98 99 100
+Convolution              conv_118                 1 1 100 101 0=32 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+Split                    splitncnn_11             1 2 101 102 103
+ReLU                     relu_20                  1 1 102 104
+Permute                  permute_180              1 1 103 105 0=3
+UnaryOp                  neg_24                   1 1 105 106 0=1
+ReLU                     relu_21                  1 1 106 107
+MemoryData               conv2d_7_prelu/Neg:0     0 1 108 0=32 1=1
+Reshape                  reshape_279              1 1 108 109 0=32 1=1 2=1
+BinaryOp                 mul_25                   2 1 107 109 110 0=2
+Permute                  permute_181              1 1 110 111 0=4
+BinaryOp                 add_26                   2 1 104 111 112 0=0
+ConvolutionDepthWise     convdw_330               1 1 112 113 0=32 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=288 7=32
+Convolution              conv_119                 1 1 113 114 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=2048
+BinaryOp                 add_27                   2 1 99 114 115 0=0
+Split                    splitncnn_12             1 2 115 116 117
+ReLU                     relu_22                  1 1 116 118
+Permute                  permute_182              1 1 117 119 0=3
+UnaryOp                  neg_28                   1 1 119 120 0=1
+ReLU                     relu_23                  1 1 120 121
+MemoryData               add_3__xeno_compat__1_prelu/Neg:0 0 1 122 0=64 1=1
+Reshape                  reshape_280              1 1 122 123 0=64 1=1 2=1
+BinaryOp                 mul_29                   2 1 121 123 124 0=2
+Permute                  permute_183              1 1 124 125 0=4
+BinaryOp                 add_30                   2 1 118 125 126 0=0
+Split                    splitncnn_13             1 2 126 127 128
+Pooling                  maxpool2d_0              1 1 127 129 0=0 1=2 11=2 12=2 13=0 2=2 3=0 5=1
+Padding                  Pad_81                   1 1 129 130 8=64
+Convolution              conv_120                 1 1 128 131 0=64 1=2 11=2 12=1 13=2 14=0 2=1 3=2 4=0 5=1 6=16384
+Split                    splitncnn_14             1 2 131 132 133
+ReLU                     relu_24                  1 1 132 134
+Permute                  permute_184              1 1 133 135 0=3
+UnaryOp                  neg_31                   1 1 135 136 0=1
+ReLU                     relu_25                  1 1 136 137
+MemoryData               conv2d_9_prelu/Neg:0     0 1 138 0=64 1=1
+Reshape                  reshape_281              1 1 138 139 0=64 1=1 2=1
+BinaryOp                 mul_32                   2 1 137 139 140 0=2
+Permute                  permute_185              1 1 140 141 0=4
+BinaryOp                 add_33                   2 1 134 141 142 0=0
+ConvolutionDepthWise     convdw_331               1 1 142 143 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_121                 1 1 143 144 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_34                   2 1 130 144 145 0=0
+Split                    splitncnn_15             1 2 145 146 147
+ReLU                     relu_26                  1 1 146 148
+Permute                  permute_186              1 1 147 149 0=3
+UnaryOp                  neg_35                   1 1 149 150 0=1
+ReLU                     relu_27                  1 1 150 151
+MemoryData               add_4__xeno_compat__1_prelu/Neg:0 0 1 152 0=128 1=1
+Reshape                  reshape_282              1 1 152 153 0=128 1=1 2=1
+BinaryOp                 mul_36                   2 1 151 153 154 0=2
+Permute                  permute_187              1 1 154 155 0=4
+BinaryOp                 add_37                   2 1 148 155 156 0=0
+Split                    splitncnn_16             1 2 156 157 158
+Convolution              conv_122                 1 1 158 159 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_17             1 2 159 160 161
+ReLU                     relu_28                  1 1 160 162
+Permute                  permute_188              1 1 161 163 0=3
+UnaryOp                  neg_38                   1 1 163 164 0=1
+ReLU                     relu_29                  1 1 164 165
+MemoryData               conv2d_11_prelu/Neg:0    0 1 166 0=64 1=1
+Reshape                  reshape_283              1 1 166 167 0=64 1=1 2=1
+BinaryOp                 mul_39                   2 1 165 167 168 0=2
+Permute                  permute_189              1 1 168 169 0=4
+BinaryOp                 add_40                   2 1 162 169 170 0=0
+ConvolutionDepthWise     convdw_332               1 1 170 171 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_123                 1 1 171 172 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_41                   2 1 157 172 173 0=0
+Split                    splitncnn_18             1 2 173 174 175
+ReLU                     relu_30                  1 1 174 176
+Permute                  permute_190              1 1 175 177 0=3
+UnaryOp                  neg_42                   1 1 177 178 0=1
+ReLU                     relu_31                  1 1 178 179
+MemoryData               add_5__xeno_compat__1_prelu/Neg:0 0 1 180 0=128 1=1
+Reshape                  reshape_284              1 1 180 181 0=128 1=1 2=1
+BinaryOp                 mul_43                   2 1 179 181 182 0=2
+Permute                  permute_191              1 1 182 183 0=4
+BinaryOp                 add_44                   2 1 176 183 184 0=0
+Split                    splitncnn_19             1 2 184 185 186
+Convolution              conv_124                 1 1 186 187 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_20             1 2 187 188 189
+ReLU                     relu_32                  1 1 188 190
+Permute                  permute_192              1 1 189 191 0=3
+UnaryOp                  neg_45                   1 1 191 192 0=1
+ReLU                     relu_33                  1 1 192 193
+MemoryData               conv2d_13_prelu/Neg:0    0 1 194 0=64 1=1
+Reshape                  reshape_285              1 1 194 195 0=64 1=1 2=1
+BinaryOp                 mul_46                   2 1 193 195 196 0=2
+Permute                  permute_193              1 1 196 197 0=4
+BinaryOp                 add_47                   2 1 190 197 198 0=0
+ConvolutionDepthWise     convdw_333               1 1 198 199 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_125                 1 1 199 200 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_48                   2 1 185 200 201 0=0
+Split                    splitncnn_21             1 2 201 202 203
+ReLU                     relu_34                  1 1 202 204
+Permute                  permute_194              1 1 203 205 0=3
+UnaryOp                  neg_49                   1 1 205 206 0=1
+ReLU                     relu_35                  1 1 206 207
+MemoryData               add_6__xeno_compat__1_prelu/Neg:0 0 1 208 0=128 1=1
+Reshape                  reshape_286              1 1 208 209 0=128 1=1 2=1
+BinaryOp                 mul_50                   2 1 207 209 210 0=2
+Permute                  permute_195              1 1 210 211 0=4
+BinaryOp                 add_51                   2 1 204 211 212 0=0
+Split                    splitncnn_22             1 2 212 213 214
+Convolution              conv_126                 1 1 214 215 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_23             1 2 215 216 217
+ReLU                     relu_36                  1 1 216 218
+Permute                  permute_196              1 1 217 219 0=3
+UnaryOp                  neg_52                   1 1 219 220 0=1
+ReLU                     relu_37                  1 1 220 221
+MemoryData               conv2d_15_prelu/Neg:0    0 1 222 0=64 1=1
+Reshape                  reshape_287              1 1 222 223 0=64 1=1 2=1
+BinaryOp                 mul_53                   2 1 221 223 224 0=2
+Permute                  permute_197              1 1 224 225 0=4
+BinaryOp                 add_54                   2 1 218 225 226 0=0
+ConvolutionDepthWise     convdw_334               1 1 226 227 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_127                 1 1 227 228 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_55                   2 1 213 228 229 0=0
+Split                    splitncnn_24             1 2 229 230 231
+ReLU                     relu_38                  1 1 230 232
+Permute                  permute_198              1 1 231 233 0=3
+UnaryOp                  neg_56                   1 1 233 234 0=1
+ReLU                     relu_39                  1 1 234 235
+MemoryData               add_7__xeno_compat__1_prelu/Neg:0 0 1 236 0=128 1=1
+Reshape                  reshape_288              1 1 236 237 0=128 1=1 2=1
+BinaryOp                 mul_57                   2 1 235 237 238 0=2
+Permute                  permute_199              1 1 238 239 0=4
+BinaryOp                 add_58                   2 1 232 239 240 0=0
+Split                    splitncnn_25             1 2 240 241 242
+Convolution              conv_128                 1 1 242 243 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_26             1 2 243 244 245
+ReLU                     relu_40                  1 1 244 246
+Permute                  permute_200              1 1 245 247 0=3
+UnaryOp                  neg_59                   1 1 247 248 0=1
+ReLU                     relu_41                  1 1 248 249
+MemoryData               conv2d_17_prelu/Neg:0    0 1 250 0=64 1=1
+Reshape                  reshape_289              1 1 250 251 0=64 1=1 2=1
+BinaryOp                 mul_60                   2 1 249 251 252 0=2
+Permute                  permute_201              1 1 252 253 0=4
+BinaryOp                 add_61                   2 1 246 253 254 0=0
+ConvolutionDepthWise     convdw_335               1 1 254 255 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_129                 1 1 255 256 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_62                   2 1 241 256 257 0=0
+Split                    splitncnn_27             1 2 257 258 259
+ReLU                     relu_42                  1 1 258 260
+Permute                  permute_202              1 1 259 261 0=3
+UnaryOp                  neg_63                   1 1 261 262 0=1
+ReLU                     relu_43                  1 1 262 263
+MemoryData               add_8__xeno_compat__1_prelu/Neg:0 0 1 264 0=128 1=1
+Reshape                  reshape_290              1 1 264 265 0=128 1=1 2=1
+BinaryOp                 mul_64                   2 1 263 265 266 0=2
+Permute                  permute_203              1 1 266 267 0=4
+BinaryOp                 add_65                   2 1 260 267 268 0=0
+Split                    splitncnn_28             1 2 268 269 270
+Pooling                  maxpool2d_1              1 1 269 271 0=0 1=2 11=2 12=2 13=0 2=2 3=0 5=1
+Convolution              conv_130                 1 1 270 272 0=64 1=2 11=2 12=1 13=2 14=0 2=1 3=2 4=0 5=1 6=32768
+Split                    splitncnn_29             1 2 272 273 274
+ReLU                     relu_44                  1 1 273 275
+Permute                  permute_204              1 1 274 276 0=3
+UnaryOp                  neg_66                   1 1 276 277 0=1
+ReLU                     relu_45                  1 1 277 278
+MemoryData               conv2d_19_prelu/Neg:0    0 1 279 0=64 1=1
+Reshape                  reshape_291              1 1 279 280 0=64 1=1 2=1
+BinaryOp                 mul_67                   2 1 278 280 281 0=2
+Permute                  permute_205              1 1 281 282 0=4
+BinaryOp                 add_68                   2 1 275 282 283 0=0
+ConvolutionDepthWise     convdw_336               1 1 283 284 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_131                 1 1 284 285 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_69                   2 1 271 285 286 0=0
+Split                    splitncnn_30             1 2 286 287 288
+ReLU                     relu_46                  1 1 287 289
+Permute                  permute_206              1 1 288 290 0=3
+UnaryOp                  neg_70                   1 1 290 291 0=1
+ReLU                     relu_47                  1 1 291 292
+MemoryData               add_9__xeno_compat__1_prelu/Neg:0 0 1 293 0=128 1=1
+Reshape                  reshape_292              1 1 293 294 0=128 1=1 2=1
+BinaryOp                 mul_71                   2 1 292 294 295 0=2
+Permute                  permute_207              1 1 295 296 0=4
+BinaryOp                 add_72                   2 1 289 296 297 0=0
+Split                    splitncnn_31             1 4 297 298 299 300 301
+Convolution              conv_132                 1 1 301 302 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_32             1 2 302 303 304
+ReLU                     relu_48                  1 1 303 305
+Permute                  permute_208              1 1 304 306 0=3
+UnaryOp                  neg_73                   1 1 306 307 0=1
+ReLU                     relu_49                  1 1 307 308
+MemoryData               conv2d_37_prelu/Neg:0    0 1 309 0=64 1=1
+Reshape                  reshape_293              1 1 309 310 0=64 1=1 2=1
+BinaryOp                 mul_74                   2 1 308 310 311 0=2
+Permute                  permute_209              1 1 311 312 0=4
+BinaryOp                 add_75                   2 1 305 312 313 0=0
+ConvolutionDepthWise     convdw_337               1 1 313 314 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_133                 1 1 314 315 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_76                   2 1 298 315 316 0=0
+Split                    splitncnn_33             1 2 316 317 318
+ReLU                     relu_50                  1 1 317 319
+Permute                  permute_210              1 1 318 320 0=3
+UnaryOp                  neg_77                   1 1 320 321 0=1
+ReLU                     relu_51                  1 1 321 322
+MemoryData               add_18__xeno_compat__1_prelu/Neg:0 0 1 323 0=128 1=1
+Reshape                  reshape_294              1 1 323 324 0=128 1=1 2=1
+BinaryOp                 mul_78                   2 1 322 324 325 0=2
+Permute                  permute_211              1 1 325 326 0=4
+BinaryOp                 add_79                   2 1 319 326 327 0=0
+Split                    splitncnn_34             1 2 327 328 329
+Convolution              conv_134                 1 1 329 330 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_35             1 2 330 331 332
+ReLU                     relu_52                  1 1 331 333
+Permute                  permute_212              1 1 332 334 0=3
+UnaryOp                  neg_80                   1 1 334 335 0=1
+ReLU                     relu_53                  1 1 335 336
+MemoryData               conv2d_39_prelu/Neg:0    0 1 337 0=64 1=1
+Reshape                  reshape_295              1 1 337 338 0=64 1=1 2=1
+BinaryOp                 mul_81                   2 1 336 338 339 0=2
+Permute                  permute_213              1 1 339 340 0=4
+BinaryOp                 add_82                   2 1 333 340 341 0=0
+ConvolutionDepthWise     convdw_338               1 1 341 342 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_135                 1 1 342 343 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_83                   2 1 328 343 344 0=0
+Split                    splitncnn_36             1 2 344 345 346
+ReLU                     relu_54                  1 1 345 347
+Permute                  permute_214              1 1 346 348 0=3
+UnaryOp                  neg_84                   1 1 348 349 0=1
+ReLU                     relu_55                  1 1 349 350
+MemoryData               add_19__xeno_compat__1_prelu/Neg:0 0 1 351 0=128 1=1
+Reshape                  reshape_296              1 1 351 352 0=128 1=1 2=1
+BinaryOp                 mul_85                   2 1 350 352 353 0=2
+Permute                  permute_215              1 1 353 354 0=4
+BinaryOp                 add_86                   2 1 347 354 355 0=0
+Split                    splitncnn_37             1 2 355 356 357
+Pooling                  maxpool2d_2              1 1 356 358 0=0 1=2 11=2 12=2 13=0 2=2 3=0 5=1
+Convolution              conv_136                 1 1 357 359 0=64 1=2 11=2 12=1 13=2 14=0 2=1 3=2 4=0 5=1 6=32768
+Split                    splitncnn_38             1 2 359 360 361
+ReLU                     relu_56                  1 1 360 362
+Permute                  permute_216              1 1 361 363 0=3
+UnaryOp                  neg_87                   1 1 363 364 0=1
+ReLU                     relu_57                  1 1 364 365
+MemoryData               conv2d_41_prelu/Neg:0    0 1 366 0=64 1=1
+Reshape                  reshape_297              1 1 366 367 0=64 1=1 2=1
+BinaryOp                 mul_88                   2 1 365 367 368 0=2
+Permute                  permute_217              1 1 368 369 0=4
+BinaryOp                 add_89                   2 1 362 369 370 0=0
+ConvolutionDepthWise     convdw_339               1 1 370 371 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_137                 1 1 371 372 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_90                   2 1 358 372 373 0=0
+Split                    splitncnn_39             1 2 373 374 375
+ReLU                     relu_58                  1 1 374 376
+Permute                  permute_218              1 1 375 377 0=3
+UnaryOp                  neg_91                   1 1 377 378 0=1
+ReLU                     relu_59                  1 1 378 379
+MemoryData               add_20__xeno_compat__1_prelu/Neg:0 0 1 380 0=128 1=1
+Reshape                  reshape_298              1 1 380 381 0=128 1=1 2=1
+BinaryOp                 mul_92                   2 1 379 381 382 0=2
+Permute                  permute_219              1 1 382 383 0=4
+BinaryOp                 add_93                   2 1 376 383 384 0=0
+Split                    splitncnn_40             1 2 384 385 386
+Convolution              conv_138                 1 1 386 387 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_41             1 2 387 388 389
+ReLU                     relu_60                  1 1 388 390
+Permute                  permute_220              1 1 389 391 0=3
+UnaryOp                  neg_94                   1 1 391 392 0=1
+ReLU                     relu_61                  1 1 392 393
+MemoryData               conv2d_43_prelu/Neg:0    0 1 394 0=64 1=1
+Reshape                  reshape_299              1 1 394 395 0=64 1=1 2=1
+BinaryOp                 mul_95                   2 1 393 395 396 0=2
+Permute                  permute_221              1 1 396 397 0=4
+BinaryOp                 add_96                   2 1 390 397 398 0=0
+ConvolutionDepthWise     convdw_340               1 1 398 399 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_139                 1 1 399 400 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_97                   2 1 385 400 401 0=0
+Split                    splitncnn_42             1 2 401 402 403
+ReLU                     relu_62                  1 1 402 404
+Permute                  permute_222              1 1 403 405 0=3
+UnaryOp                  neg_98                   1 1 405 406 0=1
+ReLU                     relu_63                  1 1 406 407
+MemoryData               add_21__xeno_compat__1_prelu/Neg:0 0 1 408 0=128 1=1
+Reshape                  reshape_300              1 1 408 409 0=128 1=1 2=1
+BinaryOp                 mul_99                   2 1 407 409 410 0=2
+Permute                  permute_223              1 1 410 411 0=4
+BinaryOp                 add_100                  2 1 404 411 412 0=0
+Split                    splitncnn_43             1 2 412 413 414
+Convolution              conv_140                 1 1 414 415 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_44             1 2 415 416 417
+ReLU                     relu_64                  1 1 416 418
+Permute                  permute_224              1 1 417 419 0=3
+UnaryOp                  neg_101                  1 1 419 420 0=1
+ReLU                     relu_65                  1 1 420 421
+MemoryData               conv2d_45_prelu/Neg:0    0 1 422 0=64 1=1
+Reshape                  reshape_301              1 1 422 423 0=64 1=1 2=1
+BinaryOp                 mul_102                  2 1 421 423 424 0=2
+Permute                  permute_225              1 1 424 425 0=4
+BinaryOp                 add_103                  2 1 418 425 426 0=0
+ConvolutionDepthWise     convdw_341               1 1 426 427 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_141                 1 1 427 428 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_104                  2 1 413 428 429 0=0
+Split                    splitncnn_45             1 2 429 430 431
+ReLU                     relu_66                  1 1 430 432
+Permute                  permute_226              1 1 431 433 0=3
+UnaryOp                  neg_105                  1 1 433 434 0=1
+ReLU                     relu_67                  1 1 434 435
+MemoryData               add_22__xeno_compat__1_prelu/Neg:0 0 1 436 0=128 1=1
+Reshape                  reshape_302              1 1 436 437 0=128 1=1 2=1
+BinaryOp                 mul_106                  2 1 435 437 438 0=2
+Permute                  permute_227              1 1 438 439 0=4
+BinaryOp                 add_107                  2 1 432 439 440 0=0
+Split                    splitncnn_46             1 2 440 441 442
+Pooling                  maxpool2d_3              1 1 441 443 0=0 1=2 11=2 12=2 13=0 2=2 3=0 5=1
+Convolution              conv_142                 1 1 442 444 0=64 1=2 11=2 12=1 13=2 14=0 2=1 3=2 4=0 5=1 6=32768
+Split                    splitncnn_47             1 2 444 445 446
+ReLU                     relu_68                  1 1 445 447
+Permute                  permute_228              1 1 446 448 0=3
+UnaryOp                  neg_108                  1 1 448 449 0=1
+ReLU                     relu_69                  1 1 449 450
+MemoryData               conv2d_47_prelu/Neg:0    0 1 451 0=64 1=1
+Reshape                  reshape_303              1 1 451 452 0=64 1=1 2=1
+BinaryOp                 mul_109                  2 1 450 452 453 0=2
+Permute                  permute_229              1 1 453 454 0=4
+BinaryOp                 add_110                  2 1 447 454 455 0=0
+ConvolutionDepthWise     convdw_342               1 1 455 456 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_143                 1 1 456 457 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_111                  2 1 443 457 458 0=0
+Split                    splitncnn_48             1 2 458 459 460
+ReLU                     relu_70                  1 1 459 461
+Permute                  permute_230              1 1 460 462 0=3
+UnaryOp                  neg_112                  1 1 462 463 0=1
+ReLU                     relu_71                  1 1 463 464
+MemoryData               add_23__xeno_compat__1_prelu/Neg:0 0 1 465 0=128 1=1
+Reshape                  reshape_304              1 1 465 466 0=128 1=1 2=1
+BinaryOp                 mul_113                  2 1 464 466 467 0=2
+Permute                  permute_231              1 1 467 468 0=4
+BinaryOp                 add_114                  2 1 461 468 469 0=0
+Split                    splitncnn_49             1 2 469 470 471
+Convolution              conv_144                 1 1 471 472 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_50             1 2 472 473 474
+ReLU                     relu_72                  1 1 473 475
+Permute                  permute_232              1 1 474 476 0=3
+UnaryOp                  neg_115                  1 1 476 477 0=1
+ReLU                     relu_73                  1 1 477 478
+MemoryData               conv2d_49_prelu/Neg:0    0 1 479 0=64 1=1
+Reshape                  reshape_305              1 1 479 480 0=64 1=1 2=1
+BinaryOp                 mul_116                  2 1 478 480 481 0=2
+Permute                  permute_233              1 1 481 482 0=4
+BinaryOp                 add_117                  2 1 475 482 483 0=0
+ConvolutionDepthWise     convdw_343               1 1 483 484 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_145                 1 1 484 485 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_118                  2 1 470 485 486 0=0
+Split                    splitncnn_51             1 2 486 487 488
+ReLU                     relu_74                  1 1 487 489
+Permute                  permute_234              1 1 488 490 0=3
+UnaryOp                  neg_119                  1 1 490 491 0=1
+ReLU                     relu_75                  1 1 491 492
+MemoryData               add_24__xeno_compat__1_prelu/Neg:0 0 1 493 0=128 1=1
+Reshape                  reshape_306              1 1 493 494 0=128 1=1 2=1
+BinaryOp                 mul_120                  2 1 492 494 495 0=2
+Permute                  permute_235              1 1 495 496 0=4
+BinaryOp                 add_121                  2 1 489 496 497 0=0
+Split                    splitncnn_52             1 2 497 498 499
+Convolution              conv_146                 1 1 499 500 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_53             1 2 500 501 502
+ReLU                     relu_76                  1 1 501 503
+Permute                  permute_236              1 1 502 504 0=3
+UnaryOp                  neg_122                  1 1 504 505 0=1
+ReLU                     relu_77                  1 1 505 506
+MemoryData               conv2d_51_prelu/Neg:0    0 1 507 0=64 1=1
+Reshape                  reshape_307              1 1 507 508 0=64 1=1 2=1
+BinaryOp                 mul_123                  2 1 506 508 509 0=2
+Permute                  permute_237              1 1 509 510 0=4
+BinaryOp                 add_124                  2 1 503 510 511 0=0
+ConvolutionDepthWise     convdw_344               1 1 511 512 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_147                 1 1 512 513 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_125                  2 1 498 513 514 0=0
+Split                    splitncnn_54             1 2 514 515 516
+ReLU                     relu_78                  1 1 515 517
+Permute                  permute_238              1 1 516 518 0=3
+UnaryOp                  neg_126                  1 1 518 519 0=1
+ReLU                     relu_79                  1 1 519 520
+MemoryData               add_25__xeno_compat__1_prelu/Neg:0 0 1 521 0=128 1=1
+Reshape                  reshape_308              1 1 521 522 0=128 1=1 2=1
+BinaryOp                 mul_127                  2 1 520 522 523 0=2
+Permute                  permute_239              1 1 523 524 0=4
+BinaryOp                 add_128                  2 1 517 524 525 0=0
+Convolution              conv_148                 1 1 525 out0 0=213 1=2 11=2 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=109056
+Convolution              conv_149                 1 1 300 527 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_55             1 2 527 528 529
+ReLU                     relu_80                  1 1 528 530
+Permute                  permute_240              1 1 529 531 0=3
+UnaryOp                  neg_129                  1 1 531 532 0=1
+ReLU                     relu_81                  1 1 532 533
+MemoryData               p_re_lu_21_prelu/Neg:0   0 1 534 0=64 1=1
+Reshape                  reshape_310              1 1 534 535 0=64 1=1 2=1
+BinaryOp                 mul_130                  2 1 533 535 536 0=2
+Permute                  permute_241              1 1 536 537 0=4
+BinaryOp                 add_131                  2 1 530 537 538 0=0
+ConvolutionDepthWise     convdw_345               1 1 538 539 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_150                 1 1 539 540 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_132                  2 1 299 540 541 0=0
+Split                    splitncnn_56             1 2 541 542 543
+ReLU                     relu_82                  1 1 542 544
+Permute                  permute_242              1 1 543 545 0=3
+UnaryOp                  neg_133                  1 1 545 546 0=1
+ReLU                     relu_83                  1 1 546 547
+MemoryData               p_re_lu_22_prelu/Neg:0   0 1 548 0=128 1=1
+Reshape                  reshape_311              1 1 548 549 0=128 1=1 2=1
+BinaryOp                 mul_134                  2 1 547 549 550 0=2
+Permute                  permute_243              1 1 550 551 0=4
+BinaryOp                 add_135                  2 1 544 551 552 0=0
+Split                    splitncnn_57             1 2 552 553 554
+Convolution              conv_151                 1 1 554 555 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_58             1 2 555 556 557
+ReLU                     relu_84                  1 1 556 558
+Permute                  permute_244              1 1 557 559 0=3
+UnaryOp                  neg_136                  1 1 559 560 0=1
+ReLU                     relu_85                  1 1 560 561
+MemoryData               p_re_lu_23_prelu/Neg:0   0 1 562 0=64 1=1
+Reshape                  reshape_312              1 1 562 563 0=64 1=1 2=1
+BinaryOp                 mul_137                  2 1 561 563 564 0=2
+Permute                  permute_245              1 1 564 565 0=4
+BinaryOp                 add_138                  2 1 558 565 566 0=0
+ConvolutionDepthWise     convdw_346               1 1 566 567 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_152                 1 1 567 568 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_139                  2 1 553 568 569 0=0
+Split                    splitncnn_59             1 2 569 570 571
+ReLU                     relu_86                  1 1 570 572
+Permute                  permute_246              1 1 571 573 0=3
+UnaryOp                  neg_140                  1 1 573 574 0=1
+ReLU                     relu_87                  1 1 574 575
+MemoryData               p_re_lu_24_prelu/Neg:0   0 1 576 0=128 1=1
+Reshape                  reshape_313              1 1 576 577 0=128 1=1 2=1
+BinaryOp                 mul_141                  2 1 575 577 578 0=2
+Permute                  permute_247              1 1 578 579 0=4
+BinaryOp                 add_142                  2 1 572 579 580 0=0
+Split                    splitncnn_60             1 2 580 581 582
+Pooling                  maxpool2d_4              1 1 581 583 0=0 1=2 11=2 12=2 13=0 2=2 3=0 5=1
+Convolution              conv_153                 1 1 582 584 0=64 1=2 11=2 12=1 13=2 14=0 2=1 3=2 4=0 5=1 6=32768
+Split                    splitncnn_61             1 2 584 585 586
+ReLU                     relu_88                  1 1 585 587
+Permute                  permute_248              1 1 586 588 0=3
+UnaryOp                  neg_143                  1 1 588 589 0=1
+ReLU                     relu_89                  1 1 589 590
+MemoryData               p_re_lu_25_prelu/Neg:0   0 1 591 0=64 1=1
+Reshape                  reshape_314              1 1 591 592 0=64 1=1 2=1
+BinaryOp                 mul_144                  2 1 590 592 593 0=2
+Permute                  permute_249              1 1 593 594 0=4
+BinaryOp                 add_145                  2 1 587 594 595 0=0
+ConvolutionDepthWise     convdw_347               1 1 595 596 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_154                 1 1 596 597 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_146                  2 1 583 597 598 0=0
+Split                    splitncnn_62             1 2 598 599 600
+ReLU                     relu_90                  1 1 599 601
+Permute                  permute_250              1 1 600 602 0=3
+UnaryOp                  neg_147                  1 1 602 603 0=1
+ReLU                     relu_91                  1 1 603 604
+MemoryData               p_re_lu_26_prelu/Neg:0   0 1 605 0=128 1=1
+Reshape                  reshape_315              1 1 605 606 0=128 1=1 2=1
+BinaryOp                 mul_148                  2 1 604 606 607 0=2
+Permute                  permute_251              1 1 607 608 0=4
+BinaryOp                 add_149                  2 1 601 608 609 0=0
+Split                    splitncnn_63             1 2 609 610 611
+Convolution              conv_155                 1 1 611 612 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_64             1 2 612 613 614
+ReLU                     relu_92                  1 1 613 615
+Permute                  permute_252              1 1 614 616 0=3
+UnaryOp                  neg_150                  1 1 616 617 0=1
+ReLU                     relu_93                  1 1 617 618
+MemoryData               p_re_lu_27_prelu/Neg:0   0 1 619 0=64 1=1
+Reshape                  reshape_316              1 1 619 620 0=64 1=1 2=1
+BinaryOp                 mul_151                  2 1 618 620 621 0=2
+Permute                  permute_253              1 1 621 622 0=4
+BinaryOp                 add_152                  2 1 615 622 623 0=0
+ConvolutionDepthWise     convdw_348               1 1 623 624 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_156                 1 1 624 625 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_153                  2 1 610 625 626 0=0
+Split                    splitncnn_65             1 2 626 627 628
+ReLU                     relu_94                  1 1 627 629
+Permute                  permute_254              1 1 628 630 0=3
+UnaryOp                  neg_154                  1 1 630 631 0=1
+ReLU                     relu_95                  1 1 631 632
+MemoryData               p_re_lu_28_prelu/Neg:0   0 1 633 0=128 1=1
+Reshape                  reshape_317              1 1 633 634 0=128 1=1 2=1
+BinaryOp                 mul_155                  2 1 632 634 635 0=2
+Permute                  permute_255              1 1 635 636 0=4
+BinaryOp                 add_156                  2 1 629 636 637 0=0
+Split                    splitncnn_66             1 2 637 638 639
+Convolution              conv_157                 1 1 639 640 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_67             1 2 640 641 642
+ReLU                     relu_96                  1 1 641 643
+Permute                  permute_256              1 1 642 644 0=3
+UnaryOp                  neg_157                  1 1 644 645 0=1
+ReLU                     relu_97                  1 1 645 646
+MemoryData               p_re_lu_29_prelu/Neg:0   0 1 647 0=64 1=1
+Reshape                  reshape_318              1 1 647 648 0=64 1=1 2=1
+BinaryOp                 mul_158                  2 1 646 648 649 0=2
+Permute                  permute_257              1 1 649 650 0=4
+BinaryOp                 add_159                  2 1 643 650 651 0=0
+ConvolutionDepthWise     convdw_349               1 1 651 652 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_158                 1 1 652 653 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_160                  2 1 638 653 654 0=0
+Split                    splitncnn_68             1 2 654 655 656
+ReLU                     relu_98                  1 1 655 657
+Permute                  permute_258              1 1 656 658 0=3
+UnaryOp                  neg_161                  1 1 658 659 0=1
+ReLU                     relu_99                  1 1 659 660
+MemoryData               p_re_lu_30_prelu/Neg:0   0 1 661 0=128 1=1
+Reshape                  reshape_319              1 1 661 662 0=128 1=1 2=1
+BinaryOp                 mul_162                  2 1 660 662 663 0=2
+Permute                  permute_259              1 1 663 664 0=4
+BinaryOp                 add_163                  2 1 657 664 665 0=0
+Split                    splitncnn_69             1 2 665 666 667
+Pooling                  maxpool2d_5              1 1 666 668 0=0 1=2 11=2 12=2 13=0 2=2 3=0 5=1
+Convolution              conv_159                 1 1 667 669 0=64 1=2 11=2 12=1 13=2 14=0 2=1 3=2 4=0 5=1 6=32768
+Split                    splitncnn_70             1 2 669 670 671
+ReLU                     relu_100                 1 1 670 672
+Permute                  permute_260              1 1 671 673 0=3
+UnaryOp                  neg_164                  1 1 673 674 0=1
+ReLU                     relu_101                 1 1 674 675
+MemoryData               p_re_lu_31_prelu/Neg:0   0 1 676 0=64 1=1
+Reshape                  reshape_320              1 1 676 677 0=64 1=1 2=1
+BinaryOp                 mul_165                  2 1 675 677 678 0=2
+Permute                  permute_261              1 1 678 679 0=4
+BinaryOp                 add_166                  2 1 672 679 680 0=0
+ConvolutionDepthWise     convdw_350               1 1 680 681 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_160                 1 1 681 682 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_167                  2 1 668 682 683 0=0
+Split                    splitncnn_71             1 2 683 684 685
+ReLU                     relu_102                 1 1 684 686
+Permute                  permute_262              1 1 685 687 0=3
+UnaryOp                  neg_168                  1 1 687 688 0=1
+ReLU                     relu_103                 1 1 688 689
+MemoryData               p_re_lu_32_prelu/Neg:0   0 1 690 0=128 1=1
+Reshape                  reshape_321              1 1 690 691 0=128 1=1 2=1
+BinaryOp                 mul_169                  2 1 689 691 692 0=2
+Permute                  permute_263              1 1 692 693 0=4
+BinaryOp                 add_170                  2 1 686 693 694 0=0
+Split                    splitncnn_72             1 2 694 695 696
+Convolution              conv_161                 1 1 696 697 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_73             1 2 697 698 699
+ReLU                     relu_104                 1 1 698 700
+Permute                  permute_264              1 1 699 701 0=3
+UnaryOp                  neg_171                  1 1 701 702 0=1
+ReLU                     relu_105                 1 1 702 703
+MemoryData               p_re_lu_33_prelu/Neg:0   0 1 704 0=64 1=1
+Reshape                  reshape_322              1 1 704 705 0=64 1=1 2=1
+BinaryOp                 mul_172                  2 1 703 705 706 0=2
+Permute                  permute_265              1 1 706 707 0=4
+BinaryOp                 add_173                  2 1 700 707 708 0=0
+ConvolutionDepthWise     convdw_351               1 1 708 709 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_162                 1 1 709 710 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_174                  2 1 695 710 711 0=0
+Split                    splitncnn_74             1 2 711 712 713
+ReLU                     relu_106                 1 1 712 714
+Permute                  permute_266              1 1 713 715 0=3
+UnaryOp                  neg_175                  1 1 715 716 0=1
+ReLU                     relu_107                 1 1 716 717
+MemoryData               p_re_lu_34_prelu/Neg:0   0 1 718 0=128 1=1
+Reshape                  reshape_323              1 1 718 719 0=128 1=1 2=1
+BinaryOp                 mul_176                  2 1 717 719 720 0=2
+Permute                  permute_267              1 1 720 721 0=4
+BinaryOp                 add_177                  2 1 714 721 722 0=0
+Split                    splitncnn_75             1 2 722 723 724
+Convolution              conv_163                 1 1 724 725 0=64 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+Split                    splitncnn_76             1 2 725 726 727
+ReLU                     relu_108                 1 1 726 728
+Permute                  permute_268              1 1 727 729 0=3
+UnaryOp                  neg_178                  1 1 729 730 0=1
+ReLU                     relu_109                 1 1 730 731
+MemoryData               p_re_lu_35_prelu/Neg:0   0 1 732 0=64 1=1
+Reshape                  reshape_324              1 1 732 733 0=64 1=1 2=1
+BinaryOp                 mul_179                  2 1 731 733 734 0=2
+Permute                  permute_269              1 1 734 735 0=4
+BinaryOp                 add_180                  2 1 728 735 736 0=0
+ConvolutionDepthWise     convdw_352               1 1 736 737 0=64 1=3 11=3 12=1 13=1 14=1 2=1 3=1 4=1 5=0 6=576 7=64
+Convolution              conv_164                 1 1 737 738 0=128 1=1 11=1 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=8192
+BinaryOp                 add_181                  2 1 723 738 739 0=0
+Split                    splitncnn_77             1 2 739 740 741
+ReLU                     relu_110                 1 1 740 742
+Permute                  permute_270              1 1 741 743 0=3
+UnaryOp                  neg_182                  1 1 743 744 0=1
+ReLU                     relu_111                 1 1 744 745
+MemoryData               p_re_lu_36_prelu/Neg:0   0 1 746 0=128 1=1
+Reshape                  reshape_325              1 1 746 747 0=128 1=1 2=1
+BinaryOp                 mul_183                  2 1 745 747 748 0=2
+Permute                  permute_271              1 1 748 749 0=4
+BinaryOp                 add_184                  2 1 742 749 750 0=0
+Convolution              conv_165                 1 1 750 out1 0=15 1=2 11=2 12=1 13=1 14=0 2=1 3=1 4=0 5=1 6=7680

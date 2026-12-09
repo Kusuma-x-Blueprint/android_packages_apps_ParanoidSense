@@ -303,7 +303,7 @@ class VendorImpl @JvmOverloads constructor(
         private const val MAX_REDUNDANT_SAMPLE_SIMILARITY = 0.96f
         private const val DEFAULT_SIMILARITY_THRESHOLD = 0.42f
         private const val DEFAULT_LIVENESS_THRESHOLD = 0.65f
-        private const val DEFAULT_EYE_THRESHOLD = 0.19f
+        private const val DEFAULT_EYE_THRESHOLD = 0.30f
         private const val PROP_SIMILARITY_THRESHOLD = "persist.sys.sense.similarity_threshold"
         private const val PROP_LIVENESS_THRESHOLD = "persist.sys.sense.liveness_threshold"
         private const val PROP_EYE_THRESHOLD = "persist.sys.sense.eye_threshold"

@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.Camera
 import android.hardware.biometrics.BiometricFaceConstants
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.*
 import android.util.Log
@@ -43,6 +44,7 @@ class SenseService : Service() {
     private var mService: SenseServiceWrapper? = null
     private var mVendorImpl: Vendor? = null
     private var mCameraId = 0
+    private var mCameraSensorOrientation = 270
     private var mChallengeCount = 0
     private var mUserId = 0
     private var mAuthenticationErrorCount = 0
@@ -54,6 +56,8 @@ class SenseService : Service() {
     private var mOnLockoutTimer = false
     private var mUserUnlocked = false
     private var mIsAuthenticated = false
+    private var mLastAcquiredTimeMs = 0L
+    private var mLastAcquiredInfo = -1
 
     private val mLockoutLock = Any()
     private val mAuthErrorLock = Any()
@@ -104,7 +108,9 @@ class SenseService : Service() {
                 if (Util.IS_DEBUG_LOGGING) {
                     Log.d(TAG, "handleData start")
                 }
-                val result = mVendorImpl!!.compare(data, width, height, 0, true, true, imageData)
+                val result = mVendorImpl!!.compare(
+                    data, width, height, mCameraSensorOrientation, true, true, imageData
+                )
                 if (Util.IS_DEBUG_LOGGING) Log.d(
                     TAG, "handlePreviewData result = " + result +
                             " run: fake = " + imageData[0] + ", low = " + imageData[1] +
@@ -117,6 +123,8 @@ class SenseService : Service() {
                     if (result == 0) {
                         mIsAuthenticated = true
                         mCameraAuthController!!.stop()
+                    } else {
+                        maybeSendAcquiredHint(result)
                     }
                 }
                 return result
@@ -141,7 +149,6 @@ class SenseService : Service() {
                             )
                         )
                     }
-                    stopAuthentication()
                 } catch (e: RemoteException) {
                     e.printStackTrace()
                 }
@@ -172,11 +179,12 @@ class SenseService : Service() {
             angle: Int
         ): Int {
             val imageData = IntArray(1)
+            val effectiveAngle = if (angle != 0) angle else mCameraSensorOrientation
             val result = mVendorImpl!!.saveFeature(
                 data,
                 width,
                 height,
-                angle,
+                effectiveAngle,
                 true,
                 mSavedFeature,
                 mImage,
@@ -249,12 +257,16 @@ class SenseService : Service() {
         if (Util.IS_DEBUG_LOGGING) Log.i(TAG, "onCreate")
         mCameraManager = getSystemService(CameraManager::class.java)
         mCameraId = CameraUtil.getCameraId(this)
+        mCameraSensorOrientation = resolveCameraSensorOrientation(mCameraId)
         mService = SenseServiceWrapper()
         val handlerThread = HandlerThread(TAG, -2)
         handlerThread.start()
         mWorkHandler = FaceHandler(handlerThread.looper)
         mPreferenceHelper = PreferenceHelper(this)
         mVendorImpl = VendorImpl(this)
+        mVendorImpl!!.setRequireEyes(
+            mPreferenceHelper!!.getBooleanValueByKey(Constants.SHARED_KEY_REQUIRE_EYES, true)
+        )
         mUserId = Util.getUserId(this)
         if (!Util.isFaceUnlockDisabledByDPM(this) && Util.isFaceUnlockEnrolled(this)) {
             mWorkHandler!!.post { mVendorImpl!!.init() }
@@ -291,6 +303,17 @@ class SenseService : Service() {
         unregisterReceiver(mReceiver)
     }
 
+    private fun resolveCameraSensorOrientation(cameraId: Int): Int {
+        if (cameraId < 0) return 270
+        return try {
+            val characteristics = mCameraManager?.getCameraCharacteristics(cameraId.toString())
+            characteristics?.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 270
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to query sensor orientation for camera $cameraId", e)
+            270
+        }
+    }
+
     private fun onAuthenticated() {
         try {
             mSenseReceiver?.onAuthenticated(
@@ -319,7 +342,45 @@ class SenseService : Service() {
             mCameraAuthController?.stop()
             mCameraAuthController = null
         }
+        mLastAcquiredTimeMs = 0L
+        mLastAcquiredInfo = -1
         mVendorImpl!!.compareStop()
+    }
+
+    private fun maybeSendAcquiredHint(resultCode: Int) {
+        val acquiredInfo = when (resultCode) {
+            Constants.MSG_UNLOCK_FACE_NOT_FOUND -> BiometricFaceConstants.FACE_ACQUIRED_NOT_DETECTED
+            Constants.MSG_UNLOCK_FACE_SCALE_TOO_SMALL -> BiometricFaceConstants.FACE_ACQUIRED_TOO_FAR
+            Constants.MSG_UNLOCK_FACE_SCALE_TOO_LARGE -> BiometricFaceConstants.FACE_ACQUIRED_TOO_CLOSE
+            Constants.MSG_UNLOCK_FACE_OFFSET_LEFT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_LEFT
+            Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_RIGHT
+            Constants.MSG_UNLOCK_FACE_ROTATED_LEFT,
+            Constants.MSG_UNLOCK_FACE_ROTATED_RIGHT -> BiometricFaceConstants.FACE_ACQUIRED_PAN_TOO_EXTREME
+            Constants.MSG_UNLOCK_FACE_MULTI -> BiometricFaceConstants.FACE_ACQUIRED_INSUFFICIENT
+            Constants.MSG_UNLOCK_FACE_BLUR -> BiometricFaceConstants.FACE_ACQUIRED_TOO_MUCH_MOTION
+            Constants.MSG_UNLOCK_FACE_NOT_COMPLETE -> BiometricFaceConstants.FACE_ACQUIRED_NOT_DETECTED
+            Constants.MSG_UNLOCK_DARKLIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_DARK
+            Constants.MSG_UNLOCK_HIGHLIGHT -> BiometricFaceConstants.FACE_ACQUIRED_TOO_BRIGHT
+            Constants.MSG_UNLOCK_HALF_SHADOW -> BiometricFaceConstants.FACE_ACQUIRED_INSUFFICIENT
+            Constants.MSG_UNLOCK_EYES_CLOSED -> BiometricFaceConstants.FACE_ACQUIRED_POOR_GAZE
+            else -> return
+        }
+        val nowMs = SystemClock.elapsedRealtime()
+        val minIntervalMs = if (acquiredInfo == mLastAcquiredInfo) {
+            ACQUIRED_REPEAT_THROTTLE_MS
+        } else {
+            ACQUIRED_CHANGE_THROTTLE_MS
+        }
+        if (nowMs - mLastAcquiredTimeMs < minIntervalMs) {
+            return
+        }
+        mLastAcquiredTimeMs = nowMs
+        mLastAcquiredInfo = acquiredInfo
+        try {
+            mSenseReceiver?.onAcquired(mUserId, acquiredInfo, 0)
+        } catch (e: RemoteException) {
+            e.printStackTrace()
+        }
     }
 
     private fun stopCurrentWork() {
@@ -424,10 +485,21 @@ class SenseService : Service() {
 
     private inner class SenseServiceWrapper : ISenseService.Stub() {
         override fun getFeature(feature: Int, faceId: Int): Boolean {
+            if (feature == BiometricFaceConstants.FEATURE_REQUIRE_ATTENTION) {
+                return mPreferenceHelper!!.getBooleanValueByKey(
+                    Constants.SHARED_KEY_REQUIRE_EYES,
+                    true
+                )
+            }
             return false
         }
 
-        override fun setFeature(feature: Int, enable: Boolean, cryptoToken: ByteArray?, faceId: Int) {}
+        override fun setFeature(feature: Int, enable: Boolean, cryptoToken: ByteArray?, faceId: Int) {
+            if (feature == BiometricFaceConstants.FEATURE_REQUIRE_ATTENTION) {
+                mPreferenceHelper!!.saveBooleanValue(Constants.SHARED_KEY_REQUIRE_EYES, enable)
+                mVendorImpl?.setRequireEyes(enable)
+            }
+        }
 
         override fun setCallback(faceServiceReceiver: ISenseServiceReceiver?) {
             mSenseReceiver = faceServiceReceiver
@@ -450,6 +522,10 @@ class SenseService : Service() {
                 }
             } else {
                 mEnrollToken = cryptoToken
+                val requireEyes = disabledFeatures == null ||
+                    !disabledFeatures.contains(BiometricFaceConstants.FEATURE_REQUIRE_ATTENTION)
+                mPreferenceHelper!!.saveBooleanValue(Constants.SHARED_KEY_REQUIRE_EYES, requireEyes)
+                mVendorImpl?.setRequireEyes(requireEyes)
                 val faceId: Int = mPreferenceHelper!!.getIntValueByKey(Constants.SHARED_KEY_FACE_ID)
                 if (faceId > 0) {
                     mVendorImpl!!.deleteFeature(faceId - 1)
@@ -640,6 +716,8 @@ class SenseService : Service() {
         private const val DEFAULT_IDLE_TIMEOUT_MS = (3600000 * 4 // 4 hours
                 ).toLong()
         private const val FAIL_LOCKOUT_TIMEOUT_MS: Long = 30000 // 30 seconds
+        private const val ACQUIRED_REPEAT_THROTTLE_MS = 1000L
+        private const val ACQUIRED_CHANGE_THROTTLE_MS = 500L
         private const val MAX_FAILED_ATTEMPTS_LOCKOUT_PERMANENT = 10
         private const val MAX_FAILED_ATTEMPTS_LOCKOUT_TIMED = 5
         private const val MSG_CHALLENGE_TIMEOUT = 100

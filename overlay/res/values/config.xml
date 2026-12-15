@@ -24,5 +24,5 @@
     <bool name="config_face_intro_show_less_secure">true</bool>
     
     <!-- Whether to show the "require eyes" info section on the face enroll intro screen -->
-    <bool name="config_face_intro_show_require_eyes">false</bool>
+    <bool name="config_face_intro_show_require_eyes">true</bool>
 </resources>

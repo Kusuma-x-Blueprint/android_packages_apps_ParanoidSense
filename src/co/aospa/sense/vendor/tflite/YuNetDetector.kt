@@ -41,6 +41,8 @@ internal class YuNetDetector(
 
     private val inputArray = FloatArray(INPUT_SIZE * INPUT_SIZE * 3)
     private val inputBuf = DirectFloatBuffer(INPUT_SIZE * INPUT_SIZE * 3)
+    private var lastResizedW = -1
+    private var lastResizedH = -1
 
     private val strides = listOf(
         StrideBuffers(8, 1600),
@@ -101,7 +103,11 @@ internal class YuNetDetector(
             resizedW = max(1, (frame.width * scale).roundToInt())
         }
 
-        inputArray.fill(0f)
+        if (resizedW != lastResizedW || resizedH != lastResizedH) {
+            inputArray.fill(0f)
+            lastResizedW = resizedW
+            lastResizedH = resizedH
+        }
         ImagePreprocessor.resizeRoiToFloatNhwc(
             frame = frame,
             roi = CropRect(0, 0, frame.width, frame.height),

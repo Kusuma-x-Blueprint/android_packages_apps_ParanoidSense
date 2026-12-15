@@ -17,6 +17,7 @@
 package co.aospa.sense.vendor
 
 import android.content.Context
+import android.content.res.AssetManager
 import android.util.Log
 import co.aospa.sense.util.Constants
 import co.aospa.sense.util.Util
@@ -38,10 +39,12 @@ class TfliteFaceEngine(
     private val qualityChecker = FaceQualityChecker()
 
     private var initialized = false
+    private var assetManager: AssetManager? = null
     private var detector: YuNetDetector? = null
     private var recognizer: SFaceRecognizer? = null
     private var liveness: MiniFasNetLiveness? = null
     private var eyeDetector: IrisEyeDetector? = null
+    private var eyeLoadAttempted = false
 
     override fun init(context: Context): Boolean = synchronized(lock) {
         if (initialized) return true
@@ -60,16 +63,13 @@ class TfliteFaceEngine(
             .onFailure { Log.w(TAG, "MiniFASNetV2 not loaded; running without FAS", it) }
             .getOrNull()
 
-        eyeDetector = runCatching { IrisEyeDetector(assets, numThreads) }
-            .onFailure { Log.w(TAG, "Iris landmark model not loaded; require-eyes disabled", it) }
-            .getOrNull()
-
+        assetManager = assets
+        eyeLoadAttempted = false
         initialized = true
         if (Util.IS_DEBUG_LOGGING) {
             Log.i(
                 TAG,
-                "TfliteFaceEngine initialized (threads=$numThreads, " +
-                    "liveness=${liveness != null}, eyes=${eyeDetector != null})"
+                "TfliteFaceEngine initialized (threads=$numThreads, liveness=${liveness != null})"
             )
         }
         true
@@ -133,9 +133,9 @@ class TfliteFaceEngine(
             1.0f
         }
 
-        if (requireEyes && eyeDetector != null && eyeThreshold > 0f) {
-            val ear = eyeDetector!!.eyeAspectRatio(frame, face.landmarks)
-            if (ear < eyeThreshold) {
+        if (requireEyes && eyeThreshold > 0f) {
+            val eye = getOrLoadEyeDetector()
+            if (eye != null && eye.eyeAspectRatio(frame, face.landmarks) < eyeThreshold) {
                 return FaceEngine.Result(
                     statusCode = Constants.MSG_UNLOCK_FACE_EYE_CLOSE,
                     livenessScore = liveScore
@@ -151,6 +151,17 @@ class TfliteFaceEngine(
         )
     }
 
+    private fun getOrLoadEyeDetector(): IrisEyeDetector? {
+        if (!eyeLoadAttempted) {
+            eyeLoadAttempted = true
+            val assets = assetManager ?: return null
+            eyeDetector = runCatching { IrisEyeDetector(assets, numThreads) }
+                .onFailure { Log.w(TAG, "Iris landmark model not loaded; require-eyes disabled", it) }
+                .getOrNull()
+        }
+        return eyeDetector
+    }
+
     private fun releaseLocked() {
         detector?.close()
         recognizer?.close()
@@ -160,6 +171,8 @@ class TfliteFaceEngine(
         recognizer = null
         liveness = null
         eyeDetector = null
+        assetManager = null
+        eyeLoadAttempted = false
         preprocessor.release()
         initialized = false
         if (Util.IS_DEBUG_LOGGING) Log.i(TAG, "TfliteFaceEngine released")

@@ -16,7 +16,6 @@
 
 package co.aospa.sense.vendor.tflite
 
-import java.nio.ByteBuffer
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -257,10 +256,11 @@ internal class ImagePreprocessor {
             channelOrder: ChannelOrder,
             flipHorizontal: Boolean,
             scale: Float,
-            outBuf: ByteBuffer
+            outArray: FloatArray
         ) {
             val scaleX = roi.width.toFloat() / dstW.toFloat()
             val scaleY = roi.height.toFloat() / dstH.toFloat()
+            val swapRb = channelOrder == ChannelOrder.BGR
 
             for (dy in 0 until dstH) {
                 val sy = roi.top + (dy + 0.5f) * scaleY - 0.5f
@@ -272,18 +272,15 @@ internal class ImagePreprocessor {
                     val r = ((px ushr 16) and 0xFF) * scale
                     val g = ((px ushr 8) and 0xFF) * scale
                     val b = (px and 0xFF) * scale
-                    val bytePos = (rowOffset + dx * 3) * Float.SIZE_BYTES
-                    when (channelOrder) {
-                        ChannelOrder.BGR -> {
-                            outBuf.putFloat(bytePos, b)
-                            outBuf.putFloat(bytePos + 4, g)
-                            outBuf.putFloat(bytePos + 8, r)
-                        }
-                        ChannelOrder.RGB -> {
-                            outBuf.putFloat(bytePos, r)
-                            outBuf.putFloat(bytePos + 4, g)
-                            outBuf.putFloat(bytePos + 8, b)
-                        }
+                    val pos = rowOffset + dx * 3
+                    if (swapRb) {
+                        outArray[pos] = b
+                        outArray[pos + 1] = g
+                        outArray[pos + 2] = r
+                    } else {
+                        outArray[pos] = r
+                        outArray[pos + 1] = g
+                        outArray[pos + 2] = b
                     }
                 }
             }
@@ -294,11 +291,12 @@ internal class ImagePreprocessor {
             roi: CropRect,
             dstSize: Int,
             channelOrder: ChannelOrder,
-            outBuf: ByteBuffer
+            outArray: FloatArray
         ) {
             val plane = dstSize * dstSize
             val scaleX = roi.width.toFloat() / dstSize.toFloat()
             val scaleY = roi.height.toFloat() / dstSize.toFloat()
+            val swapRb = channelOrder == ChannelOrder.BGR
 
             for (dy in 0 until dstSize) {
                 val sy = roi.top + (dy + 0.5f) * scaleY - 0.5f
@@ -309,11 +307,9 @@ internal class ImagePreprocessor {
                     val r = ((px ushr 16) and 0xFF).toFloat()
                     val g = ((px ushr 8) and 0xFF).toFloat()
                     val b = (px and 0xFF).toFloat()
-                    val c0 = if (channelOrder == ChannelOrder.BGR) b else r
-                    val c2 = if (channelOrder == ChannelOrder.BGR) r else b
-                    outBuf.putFloat(idx * Float.SIZE_BYTES, c0)
-                    outBuf.putFloat((plane + idx) * Float.SIZE_BYTES, g)
-                    outBuf.putFloat((2 * plane + idx) * Float.SIZE_BYTES, c2)
+                    outArray[idx] = if (swapRb) b else r
+                    outArray[plane + idx] = g
+                    outArray[2 * plane + idx] = if (swapRb) r else b
                 }
             }
         }

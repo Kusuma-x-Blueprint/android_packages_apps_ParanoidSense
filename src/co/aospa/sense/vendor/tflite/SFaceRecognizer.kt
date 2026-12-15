@@ -18,7 +18,6 @@ package co.aospa.sense.vendor.tflite
 
 import android.content.res.AssetManager
 import co.aospa.sense.vendor.TemplateStore
-import java.nio.ByteBuffer
 
 internal class SFaceRecognizer(
     assets: AssetManager,
@@ -26,31 +25,31 @@ internal class SFaceRecognizer(
     numThreads: Int
 ) : TfliteModel(assets, MODEL_ASSET, numThreads) {
 
-    private val inputBuf: ByteBuffer = allocateDirectFloats(INPUT_SIZE * INPUT_SIZE * 3)
-    private val outputBuf: ByteBuffer = allocateDirectFloats(embeddingDim)
+    private val inputArray = FloatArray(INPUT_SIZE * INPUT_SIZE * 3)
+    private val inputBuf = DirectFloatBuffer(INPUT_SIZE * INPUT_SIZE * 3)
+    private val outputBuf = DirectFloatBuffer(embeddingDim)
 
     fun extractEmbedding(aligned112: RgbFrame): FloatArray {
-        writeRawBgrPixels(aligned112, inputBuf)
-        outputBuf.clear()
+        writeRawBgrPixels(aligned112)
+        outputBuf.clearForOutput()
 
-        interpreter.run(inputBuf, outputBuf)
+        interpreter.run(inputBuf.byteBuffer, outputBuf.byteBuffer)
 
         val raw = FloatArray(embeddingDim)
-        readFloats(outputBuf, raw)
+        outputBuf.readAll(raw)
         return TemplateStore.l2Normalize(raw)
     }
 
-    private fun writeRawBgrPixels(frame: RgbFrame, outBuf: ByteBuffer) {
+    private fun writeRawBgrPixels(frame: RgbFrame) {
         val pixels = frame.pixels
         val pixelCount = INPUT_SIZE * INPUT_SIZE
-        outBuf.clear()
         for (i in 0 until pixelCount) {
             val base = i * 3
-            outBuf.putFloat((pixels[base + 2].toInt() and 0xFF).toFloat())
-            outBuf.putFloat((pixels[base + 1].toInt() and 0xFF).toFloat())
-            outBuf.putFloat((pixels[base].toInt() and 0xFF).toFloat())
+            inputArray[base] = (pixels[base + 2].toInt() and 0xFF).toFloat()
+            inputArray[base + 1] = (pixels[base + 1].toInt() and 0xFF).toFloat()
+            inputArray[base + 2] = (pixels[base].toInt() and 0xFF).toFloat()
         }
-        outBuf.rewind()
+        inputBuf.writeAll(inputArray)
     }
 
     companion object {

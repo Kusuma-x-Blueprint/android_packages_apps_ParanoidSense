@@ -17,7 +17,6 @@
 package co.aospa.sense.vendor.tflite
 
 import android.content.res.AssetManager
-import java.nio.ByteBuffer
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -29,10 +28,10 @@ internal class YuNetDetector(
 ) : TfliteModel(assets, MODEL_ASSET, numThreads) {
 
     private class StrideBuffers(val stride: Int, cells: Int) {
-        val clsBuf: ByteBuffer = allocateDirectFloats(cells)
-        val objBuf: ByteBuffer = allocateDirectFloats(cells)
-        val bboxBuf: ByteBuffer = allocateDirectFloats(cells * 4)
-        val kpsBuf: ByteBuffer = allocateDirectFloats(cells * 10)
+        val clsBuf = DirectFloatBuffer(cells)
+        val objBuf = DirectFloatBuffer(cells)
+        val bboxBuf = DirectFloatBuffer(cells * 4)
+        val kpsBuf = DirectFloatBuffer(cells * 10)
 
         val cls = FloatArray(cells)
         val obj = FloatArray(cells)
@@ -40,7 +39,9 @@ internal class YuNetDetector(
         val kps = FloatArray(cells * 10)
     }
 
-    private val inputBuf: ByteBuffer = allocateDirectFloats(INPUT_SIZE * INPUT_SIZE * 3)
+    private val inputArray = FloatArray(INPUT_SIZE * INPUT_SIZE * 3)
+    private val inputBuf = DirectFloatBuffer(INPUT_SIZE * INPUT_SIZE * 3)
+
     private val strides = listOf(
         StrideBuffers(8, 1600),
         StrideBuffers(16, 400),
@@ -48,30 +49,30 @@ internal class YuNetDetector(
     )
     private val outputMap: Map<Int, Any> = buildMap(12) {
         for (sb in strides) {
-            put(interpreter.getOutputIndex("cls_${sb.stride}"), sb.clsBuf)
-            put(interpreter.getOutputIndex("obj_${sb.stride}"), sb.objBuf)
-            put(interpreter.getOutputIndex("bbox_${sb.stride}"), sb.bboxBuf)
-            put(interpreter.getOutputIndex("kps_${sb.stride}"), sb.kpsBuf)
+            put(interpreter.getOutputIndex("cls_${sb.stride}"), sb.clsBuf.byteBuffer)
+            put(interpreter.getOutputIndex("obj_${sb.stride}"), sb.objBuf.byteBuffer)
+            put(interpreter.getOutputIndex("bbox_${sb.stride}"), sb.bboxBuf.byteBuffer)
+            put(interpreter.getOutputIndex("kps_${sb.stride}"), sb.kpsBuf.byteBuffer)
         }
     }
 
     fun detect(frame: RgbFrame): List<DetectedFace> {
         val scale = prepareLetterboxedBgrInput(frame)
         for (sb in strides) {
-            sb.clsBuf.clear()
-            sb.objBuf.clear()
-            sb.bboxBuf.clear()
-            sb.kpsBuf.clear()
+            sb.clsBuf.clearForOutput()
+            sb.objBuf.clearForOutput()
+            sb.bboxBuf.clearForOutput()
+            sb.kpsBuf.clearForOutput()
         }
 
-        interpreter.runForMultipleInputsOutputs(arrayOf(inputBuf), outputMap)
+        interpreter.runForMultipleInputsOutputs(arrayOf(inputBuf.byteBuffer), outputMap)
 
         val proposals = ArrayList<DetectedFace>(16)
         for (sb in strides) {
-            readFloats(sb.clsBuf, sb.cls)
-            readFloats(sb.objBuf, sb.obj)
-            readFloats(sb.bboxBuf, sb.bbox)
-            readFloats(sb.kpsBuf, sb.kps)
+            sb.clsBuf.readAll(sb.cls)
+            sb.objBuf.readAll(sb.obj)
+            sb.bboxBuf.readAll(sb.bbox)
+            sb.kpsBuf.readAll(sb.kps)
             decodeStride(sb, proposals)
         }
 
@@ -100,11 +101,7 @@ internal class YuNetDetector(
             resizedW = max(1, (frame.width * scale).roundToInt())
         }
 
-        inputBuf.clear()
-        val totalFloats = INPUT_SIZE * INPUT_SIZE * 3
-        for (i in 0 until totalFloats) {
-            inputBuf.putFloat(i * Float.SIZE_BYTES, 0f)
-        }
+        inputArray.fill(0f)
         ImagePreprocessor.resizeRoiToFloatNhwc(
             frame = frame,
             roi = CropRect(0, 0, frame.width, frame.height),
@@ -114,9 +111,9 @@ internal class YuNetDetector(
             channelOrder = ChannelOrder.BGR,
             flipHorizontal = false,
             scale = 1f,
-            outBuf = inputBuf
+            outArray = inputArray
         )
-        inputBuf.rewind()
+        inputBuf.writeAll(inputArray)
         return scale
     }
 

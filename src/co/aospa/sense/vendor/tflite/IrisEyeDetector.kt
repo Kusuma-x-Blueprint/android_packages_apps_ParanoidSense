@@ -17,7 +17,6 @@
 package co.aospa.sense.vendor.tflite
 
 import android.content.res.AssetManager
-import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -27,14 +26,15 @@ internal class IrisEyeDetector(
     numThreads: Int
 ) : TfliteModel(assets, MODEL_ASSET, numThreads) {
 
-    private val inputBuf: ByteBuffer = allocateDirectFloats(INPUT_SIZE * INPUT_SIZE * 3)
-    private val contoursBuf: ByteBuffer = allocateDirectFloats(EYE_CONTOUR_POINTS * 3)
-    private val irisBuf: ByteBuffer = allocateDirectFloats(IRIS_POINTS * 3)
+    private val inputArray = FloatArray(INPUT_SIZE * INPUT_SIZE * 3)
+    private val inputBuf = DirectFloatBuffer(INPUT_SIZE * INPUT_SIZE * 3)
+    private val contoursBuf = DirectFloatBuffer(EYE_CONTOUR_POINTS * 3)
+    private val irisBuf = DirectFloatBuffer(IRIS_POINTS * 3)
     private val contours = FloatArray(EYE_CONTOUR_POINTS * 3)
     private val outputMap: Map<Int, Any> = buildMap(2) {
-        put(0, contoursBuf)
+        put(0, contoursBuf.byteBuffer)
         if (interpreter.outputTensorCount > 1) {
-            put(1, irisBuf)
+            put(1, irisBuf.byteBuffer)
         }
     }
 
@@ -64,7 +64,6 @@ internal class IrisEyeDetector(
             frameHeight = frame.height
         )
 
-        inputBuf.clear()
         ImagePreprocessor.resizeRoiToFloatNhwc(
             frame = frame,
             roi = roi,
@@ -74,14 +73,14 @@ internal class IrisEyeDetector(
             channelOrder = ChannelOrder.RGB,
             flipHorizontal = flipHorizontal,
             scale = 1f / 255f,
-            outBuf = inputBuf
+            outArray = inputArray
         )
-        inputBuf.rewind()
-        contoursBuf.clear()
-        irisBuf.clear()
+        inputBuf.writeAll(inputArray)
+        contoursBuf.clearForOutput()
+        irisBuf.clearForOutput()
 
-        interpreter.runForMultipleInputsOutputs(arrayOf(inputBuf), outputMap)
-        readFloats(contoursBuf, contours)
+        interpreter.runForMultipleInputsOutputs(arrayOf(inputBuf.byteBuffer), outputMap)
+        contoursBuf.readAll(contours)
 
         val horizontalSpan = pointDistance(EYE_OUTER_CORNER, EYE_INNER_CORNER)
         if (horizontalSpan < 1e-3f) return -1f

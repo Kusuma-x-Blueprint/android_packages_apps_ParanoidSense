@@ -17,7 +17,6 @@
 package co.aospa.sense.vendor.tflite
 
 import android.content.res.AssetManager
-import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.min
 
@@ -26,8 +25,9 @@ internal class MiniFasNetLiveness(
     numThreads: Int
 ) : TfliteModel(assets, MODEL_ASSET, numThreads) {
 
-    private val inputBuf: ByteBuffer = allocateDirectFloats(3 * INPUT_SIZE * INPUT_SIZE)
-    private val outputBuf: ByteBuffer = allocateDirectFloats(CLASS_COUNT)
+    private val inputArray = FloatArray(3 * INPUT_SIZE * INPUT_SIZE)
+    private val inputBuf = DirectFloatBuffer(3 * INPUT_SIZE * INPUT_SIZE)
+    private val outputBuf = DirectFloatBuffer(CLASS_COUNT)
 
     fun livenessScore(frame: RgbFrame, box: FaceBox): Float {
         val boxW = max(1f, box.width)
@@ -45,20 +45,18 @@ internal class MiniFasNetLiveness(
             frameHeight = frame.height
         )
 
-        inputBuf.clear()
         ImagePreprocessor.resizeRoiToFloatNchw(
             frame = frame,
             roi = roi,
             dstSize = INPUT_SIZE,
             channelOrder = ChannelOrder.BGR,
-            outBuf = inputBuf
+            outArray = inputArray
         )
-        inputBuf.rewind()
-        outputBuf.clear()
+        inputBuf.writeAll(inputArray)
+        outputBuf.clearForOutput()
 
-        interpreter.run(inputBuf, outputBuf)
-        outputBuf.rewind()
-        return outputBuf.getFloat(REAL_FACE_CLASS_INDEX * Float.SIZE_BYTES).coerceIn(0f, 1f)
+        interpreter.run(inputBuf.byteBuffer, outputBuf.byteBuffer)
+        return outputBuf.get(REAL_FACE_CLASS_INDEX).coerceIn(0f, 1f)
     }
 
     companion object {

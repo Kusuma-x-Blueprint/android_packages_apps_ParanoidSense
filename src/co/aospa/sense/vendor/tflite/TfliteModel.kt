@@ -21,8 +21,32 @@ import org.tensorflow.lite.Interpreter
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.FloatBuffer
 import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
+
+internal class DirectFloatBuffer(count: Int) {
+    val byteBuffer: ByteBuffer = ByteBuffer.allocateDirect(count * Float.SIZE_BYTES)
+        .order(ByteOrder.nativeOrder())
+    private val floatBuffer: FloatBuffer = byteBuffer.asFloatBuffer()
+
+    fun writeAll(src: FloatArray) {
+        floatBuffer.clear()
+        floatBuffer.put(src)
+        byteBuffer.rewind()
+    }
+
+    fun clearForOutput() {
+        byteBuffer.clear()
+    }
+
+    fun readAll(dst: FloatArray) {
+        floatBuffer.rewind()
+        floatBuffer.get(dst)
+    }
+
+    fun get(index: Int): Float = floatBuffer.get(index)
+}
 
 internal open class TfliteModel(
     assets: AssetManager,
@@ -52,16 +76,6 @@ internal open class TfliteModel(
                     )
                 }
             }
-        }
-
-        fun allocateDirectFloats(count: Int): ByteBuffer {
-            return ByteBuffer.allocateDirect(count * Float.SIZE_BYTES)
-                .order(ByteOrder.nativeOrder())
-        }
-
-        fun readFloats(buf: ByteBuffer, dst: FloatArray) {
-            buf.rewind()
-            buf.asFloatBuffer().get(dst)
         }
     }
 }

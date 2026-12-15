@@ -20,10 +20,6 @@ import co.aospa.sense.util.Constants
 import kotlin.math.abs
 import kotlin.math.min
 
-/**
- * Geometric framing, head pose, lighting, and sharpness quality gates for
- * enrollment (strict) and authentication (relaxed).
- */
 internal class FaceQualityChecker {
 
     private val grayScratch = FloatArray(ImagePreprocessor.ALIGNED_SIZE * ImagePreprocessor.ALIGNED_SIZE)
@@ -36,44 +32,31 @@ internal class FaceQualityChecker {
         if (faces.isEmpty()) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_FOUND)
         }
-        if (faces.size > 1 && faces[1].box.area > 0.35f * faces[0].box.area) {
+        if (faces.size > 1 && faces[1].box.area > SECONDARY_FACE_AREA_RATIO * faces[0].box.area) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_MULTI)
         }
 
         val (box, landmarks) = faces[0]
         val minDim = min(frame.width, frame.height).toFloat()
-        val minFaceRatio = if (strict) 0.22f else 0.16f
-        val maxFaceRatio = 0.85f
+        val minFaceRatio = if (strict) MIN_FACE_RATIO_ENROLL else MIN_FACE_RATIO_UNLOCK
 
         if (box.width < minFaceRatio * minDim || box.height < minFaceRatio * minDim) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_SCALE_TOO_SMALL)
         }
-        if (box.width > maxFaceRatio * frame.width || box.height > maxFaceRatio * frame.height) {
+        if (box.width > MAX_FACE_RATIO * frame.width || box.height > MAX_FACE_RATIO * frame.height) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_SCALE_TOO_LARGE)
         }
 
-        if (strict) {
-            val edgeX = 0.02f * frame.width
-            val edgeY = 0.02f * frame.height
-            when {
-                box.left < edgeX -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_LEFT)
-                box.top < edgeY -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
-                box.right > frame.width - edgeX -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT)
-                box.bottom > frame.height - edgeY -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
-            }
-        } else {
-            when {
-                landmarks.minX < 0f -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_LEFT)
-                landmarks.minY < 0f -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
-                landmarks.maxX > frame.width -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT)
-                landmarks.maxY > frame.height -> return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
-            }
+        val edgeResult = if (strict) checkBoxMargins(box, frame) else checkLandmarkBounds(landmarks, frame)
+        if (edgeResult !is QualityResult.Pass) {
+            return edgeResult
         }
 
-        if (landmarks.horizontalEyeDistance < 10f) {
+        if (landmarks.horizontalEyeDistance < MIN_EYE_DISTANCE_PX) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_SCALE_TOO_SMALL)
         }
-        if (landmarks.yawRatio > (if (strict) 0.35f else 0.45f)) {
+        val maxYaw = if (strict) MAX_YAW_RATIO_ENROLL else MAX_YAW_RATIO_UNLOCK
+        if (landmarks.yawRatio > maxYaw) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_ROTATED_LEFT)
         }
 
@@ -109,19 +92,51 @@ internal class FaceQualityChecker {
         }
 
         val meanLuma = (totalSum / (size * size)).toFloat()
-        if (meanLuma < 32f) {
+        if (meanLuma < MIN_LUMA) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_DARKLIGHT, isLowQuality = true)
         }
-        if (meanLuma > 235f) {
+        if (meanLuma > MAX_LUMA) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_HIGHLIGHT, isLowQuality = true)
         }
 
         val leftMean = if (leftCnt > 0) (leftSum / leftCnt).toFloat() else meanLuma
         val rightMean = if (rightCnt > 0) (rightSum / rightCnt).toFloat() else meanLuma
-        if (strict && abs(leftMean - rightMean) > 55f) {
+        if (strict && abs(leftMean - rightMean) > MAX_HALF_SHADOW_DIFF) {
             return QualityResult.Reject(Constants.MSG_UNLOCK_HALF_SHADOW, isLowQuality = true)
         }
 
+        val minSharpness = if (strict) MIN_SHARPNESS_ENROLL else MIN_SHARPNESS_UNLOCK
+        if (computeLaplacianVariance(size) < minSharpness) {
+            val code = if (strict) Constants.MSG_UNLOCK_FACE_BLUR else Constants.MSG_UNLOCK_FACE_QUALITY
+            return QualityResult.Reject(code, isLowQuality = true)
+        }
+
+        return QualityResult.Pass
+    }
+
+    private fun checkBoxMargins(box: FaceBox, frame: RgbFrame): QualityResult {
+        val edgeX = ENROLL_EDGE_MARGIN_RATIO * frame.width
+        val edgeY = ENROLL_EDGE_MARGIN_RATIO * frame.height
+        return when {
+            box.left < edgeX -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_LEFT)
+            box.top < edgeY -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_TOP)
+            box.right > frame.width - edgeX -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT)
+            box.bottom > frame.height - edgeY -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_BOTTOM)
+            else -> QualityResult.Pass
+        }
+    }
+
+    private fun checkLandmarkBounds(landmarks: FaceLandmarks, frame: RgbFrame): QualityResult {
+        return when {
+            landmarks.minX < 0f -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_LEFT)
+            landmarks.minY < 0f -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_TOP)
+            landmarks.maxX > frame.width -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT)
+            landmarks.maxY > frame.height -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_BOTTOM)
+            else -> QualityResult.Pass
+        }
+    }
+
+    private fun computeLaplacianVariance(size: Int): Float {
         var lapSum = 0.0
         var lapSqSum = 0.0
         var lapCnt = 0
@@ -137,16 +152,25 @@ internal class FaceQualityChecker {
                 lapCnt++
             }
         }
-        val lapVar = if (lapCnt > 0) {
-            val meanLap = lapSum / lapCnt
-            (lapSqSum / lapCnt - meanLap * meanLap).toFloat()
-        } else {
-            0f
-        }
-        if (lapVar < (if (strict) 35f else 18f)) {
-            return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_BLUR, isLowQuality = true)
-        }
+        if (lapCnt == 0) return 0f
+        val meanLap = lapSum / lapCnt
+        return (lapSqSum / lapCnt - meanLap * meanLap).toFloat()
+    }
 
-        return QualityResult.Pass
+    companion object {
+        private const val SECONDARY_FACE_AREA_RATIO = 0.35f
+        private const val MIN_FACE_RATIO_ENROLL = 0.22f
+        private const val MIN_FACE_RATIO_UNLOCK = 0.16f
+        private const val MAX_FACE_RATIO = 0.85f
+        private const val ENROLL_EDGE_MARGIN_RATIO = 0.02f
+        private const val MIN_EYE_DISTANCE_PX = 10f
+        private const val MAX_YAW_RATIO_ENROLL = 0.35f
+        private const val MAX_YAW_RATIO_UNLOCK = 0.45f
+
+        private const val MIN_LUMA = 32f
+        private const val MAX_LUMA = 235f
+        private const val MAX_HALF_SHADOW_DIFF = 55f
+        private const val MIN_SHARPNESS_ENROLL = 35f
+        private const val MIN_SHARPNESS_UNLOCK = 18f
     }
 }

@@ -18,10 +18,6 @@ package co.aospa.sense.vendor
 
 import android.content.Context
 
-/**
- * Abstraction for the underlying face detection, alignment, liveness,
- * and embedding extraction engine.
- */
 interface FaceEngine {
 
     data class Result(

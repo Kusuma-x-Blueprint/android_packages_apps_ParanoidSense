@@ -23,11 +23,6 @@ import android.util.Log
 import co.aospa.sense.util.Constants
 import co.aospa.sense.util.Util
 
-/**
- * In-tree open-source Vendor implementation that manages the FaceEngine
- * lifecycle, multi-sample enrollment, cosine-similarity matching, and
- * AES-GCM encrypted TemplateStore persistence.
- */
 class VendorImpl @JvmOverloads constructor(
     context: Context,
     private val engine: FaceEngine = TfliteFaceEngine(),

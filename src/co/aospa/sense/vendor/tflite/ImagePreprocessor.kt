@@ -20,25 +20,19 @@ import java.nio.ByteBuffer
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * Reusable zero-allocation image preprocessing for camera NV21 frames:
- * NV21->RGB24 decoding, upright rotation, 5-point ArcFace similarity alignment,
- * and bilinear ROI resizing into TFLite NHWC/NCHW direct ByteBuffers.
- */
 internal class ImagePreprocessor {
 
     private var rgbRaw = ByteArray(0)
     private var rgbRotated = ByteArray(0)
     private val alignedRgb112 = ByteArray(ALIGNED_SIZE * ALIGNED_SIZE * 3)
     private val landmarkScratch = FloatArray(10)
-    private val tmInv = FloatArray(6)
+    private val inverseTransform = FloatArray(6)
 
     fun release() {
         rgbRaw = ByteArray(0)
         rgbRotated = ByteArray(0)
     }
 
-    /** Decodes NV21 into an upright RGB24 frame backed by reusable scratch storage. */
     fun decodeUpright(
         nv21: ByteArray,
         width: Int,
@@ -65,17 +59,16 @@ internal class ImagePreprocessor {
         return RgbFrame(rgbRotated, uprightW, uprightH)
     }
 
-    /** Warps a detected face into a 112x112 ArcFace-aligned RGB24 frame. */
     fun alignFace112(frame: RgbFrame, landmarks: FaceLandmarks): RgbFrame {
         landmarks.copyToArray(landmarkScratch)
-        computeInverseSimilarityTransform(landmarkScratch, tmInv)
+        computeInverseSimilarityTransform(landmarkScratch, inverseTransform)
 
-        val a = tmInv[0]
-        val b = tmInv[1]
-        val tx = tmInv[2]
-        val c = tmInv[3]
-        val d = tmInv[4]
-        val ty = tmInv[5]
+        val a = inverseTransform[0]
+        val b = inverseTransform[1]
+        val tx = inverseTransform[2]
+        val c = inverseTransform[3]
+        val d = inverseTransform[4]
+        val ty = inverseTransform[5]
 
         var dstIdx = 0
         for (y in 0 until ALIGNED_SIZE) {
@@ -166,8 +159,8 @@ internal class ImagePreprocessor {
         var srcMeanX = 0.0
         var srcMeanY = 0.0
         for (i in 0 until 5) {
-            dstMeanX += REF_LANDMARKS_X[i]
-            dstMeanY += REF_LANDMARKS_Y[i]
+            dstMeanX += ARCFACE_REF_X[i]
+            dstMeanY += ARCFACE_REF_Y[i]
             srcMeanX += srcPts[2 * i]
             srcMeanY += srcPts[2 * i + 1]
         }
@@ -180,8 +173,8 @@ internal class ImagePreprocessor {
         var aNum = 0.0
         var bNum = 0.0
         for (i in 0 until 5) {
-            val dx = REF_LANDMARKS_X[i] - dstMeanX
-            val dy = REF_LANDMARKS_Y[i] - dstMeanY
+            val dx = ARCFACE_REF_X[i] - dstMeanX
+            val dy = ARCFACE_REF_Y[i] - dstMeanY
             val sx = srcPts[2 * i] - srcMeanX
             val sy = srcPts[2 * i + 1] - srcMeanY
             denom += dx * dx + dy * dy
@@ -209,10 +202,9 @@ internal class ImagePreprocessor {
     companion object {
         const val ALIGNED_SIZE = 112
 
-        private val REF_LANDMARKS_X = doubleArrayOf(38.2946, 73.5318, 56.0252, 41.5493, 70.7299)
-        private val REF_LANDMARKS_Y = doubleArrayOf(51.6963, 51.5014, 71.7366, 92.3655, 92.2041)
+        private val ARCFACE_REF_X = doubleArrayOf(38.2946, 73.5318, 56.0252, 41.5493, 70.7299)
+        private val ARCFACE_REF_Y = doubleArrayOf(51.6963, 51.5014, 71.7366, 92.3655, 92.2041)
 
-        /** Samples an RGB24 pixel bilinearly and returns packed 0x00RRGGBB (zero allocations). */
         fun sampleRgbBilinearPacked(
             rgb: ByteArray,
             width: Int,
@@ -256,74 +248,69 @@ internal class ImagePreprocessor {
             return (r shl 16) or (g shl 8) or b
         }
 
-        /** Resizes an RGB24 ROI into an NHWC float32 direct ByteBuffer. */
         fun resizeRoiToFloatNhwc(
             frame: RgbFrame,
-            x1: Int,
-            y1: Int,
-            roiW: Int,
-            roiH: Int,
+            roi: CropRect,
             dstW: Int,
             dstH: Int,
             dstStrideW: Int,
-            swapRb: Boolean,
-            flipH: Boolean,
+            channelOrder: ChannelOrder,
+            flipHorizontal: Boolean,
             scale: Float,
             outBuf: ByteBuffer
         ) {
-            val scaleX = roiW.toFloat() / dstW.toFloat()
-            val scaleY = roiH.toFloat() / dstH.toFloat()
+            val scaleX = roi.width.toFloat() / dstW.toFloat()
+            val scaleY = roi.height.toFloat() / dstH.toFloat()
 
             for (dy in 0 until dstH) {
-                val sy = y1 + (dy + 0.5f) * scaleY - 0.5f
+                val sy = roi.top + (dy + 0.5f) * scaleY - 0.5f
                 val rowOffset = dy * dstStrideW * 3
                 for (dx in 0 until dstW) {
-                    val srcDx = if (flipH) (dstW - 1 - dx) else dx
-                    val sx = x1 + (srcDx + 0.5f) * scaleX - 0.5f
+                    val srcDx = if (flipHorizontal) (dstW - 1 - dx) else dx
+                    val sx = roi.left + (srcDx + 0.5f) * scaleX - 0.5f
                     val px = sampleRgbBilinearPacked(frame.pixels, frame.width, frame.height, sx, sy)
                     val r = ((px ushr 16) and 0xFF) * scale
                     val g = ((px ushr 8) and 0xFF) * scale
                     val b = (px and 0xFF) * scale
                     val bytePos = (rowOffset + dx * 3) * Float.SIZE_BYTES
-                    if (swapRb) {
-                        outBuf.putFloat(bytePos, b)
-                        outBuf.putFloat(bytePos + 4, g)
-                        outBuf.putFloat(bytePos + 8, r)
-                    } else {
-                        outBuf.putFloat(bytePos, r)
-                        outBuf.putFloat(bytePos + 4, g)
-                        outBuf.putFloat(bytePos + 8, b)
+                    when (channelOrder) {
+                        ChannelOrder.BGR -> {
+                            outBuf.putFloat(bytePos, b)
+                            outBuf.putFloat(bytePos + 4, g)
+                            outBuf.putFloat(bytePos + 8, r)
+                        }
+                        ChannelOrder.RGB -> {
+                            outBuf.putFloat(bytePos, r)
+                            outBuf.putFloat(bytePos + 4, g)
+                            outBuf.putFloat(bytePos + 8, b)
+                        }
                     }
                 }
             }
         }
 
-        /** Resizes an RGB24 ROI into an NCHW float32 direct ByteBuffer (BGR order when swapRb=true). */
         fun resizeRoiToFloatNchw(
             frame: RgbFrame,
-            x1: Int,
-            y1: Int,
-            roiW: Int,
-            roiH: Int,
+            roi: CropRect,
             dstSize: Int,
-            swapRb: Boolean,
+            channelOrder: ChannelOrder,
             outBuf: ByteBuffer
         ) {
             val plane = dstSize * dstSize
-            val scaleX = roiW.toFloat() / dstSize.toFloat()
-            val scaleY = roiH.toFloat() / dstSize.toFloat()
+            val scaleX = roi.width.toFloat() / dstSize.toFloat()
+            val scaleY = roi.height.toFloat() / dstSize.toFloat()
 
             for (dy in 0 until dstSize) {
-                val sy = y1 + (dy + 0.5f) * scaleY - 0.5f
+                val sy = roi.top + (dy + 0.5f) * scaleY - 0.5f
                 for (dx in 0 until dstSize) {
-                    val sx = x1 + (dx + 0.5f) * scaleX - 0.5f
+                    val sx = roi.left + (dx + 0.5f) * scaleX - 0.5f
                     val idx = dy * dstSize + dx
                     val px = sampleRgbBilinearPacked(frame.pixels, frame.width, frame.height, sx, sy)
                     val r = ((px ushr 16) and 0xFF).toFloat()
                     val g = ((px ushr 8) and 0xFF).toFloat()
                     val b = (px and 0xFF).toFloat()
-                    val c0 = if (swapRb) b else r
-                    val c2 = if (swapRb) r else b
+                    val c0 = if (channelOrder == ChannelOrder.BGR) b else r
+                    val c2 = if (channelOrder == ChannelOrder.BGR) r else b
                     outBuf.putFloat(idx * Float.SIZE_BYTES, c0)
                     outBuf.putFloat((plane + idx) * Float.SIZE_BYTES, g)
                     outBuf.putFloat((2 * plane + idx) * Float.SIZE_BYTES, c2)

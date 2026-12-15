@@ -28,11 +28,6 @@ import co.aospa.sense.vendor.tflite.QualityResult
 import co.aospa.sense.vendor.tflite.SFaceRecognizer
 import co.aospa.sense.vendor.tflite.YuNetDetector
 
-/**
- * Pure-Kotlin FaceEngine backed by AOSP in-tree TensorFlow Lite
- * (tensorflowlite_java / libtensorflowlite_jni), coordinating:
- * YuNet -> Quality Gates -> MiniFASNetV2 -> MediaPipe iris_landmark -> SFace.
- */
 class TfliteFaceEngine(
     private val embeddingDim: Int = DEFAULT_EMBEDDING_DIM,
     private val numThreads: Int = DEFAULT_NUM_THREADS
@@ -84,9 +79,7 @@ class TfliteFaceEngine(
         releaseLocked()
     }
 
-    override fun setDetectArea(left: Int, top: Int, right: Int, bottom: Int) {
-        // Framing checks use normalized upright frame bounds.
-    }
+    override fun setDetectArea(left: Int, top: Int, right: Int, bottom: Int) = Unit
 
     override fun extractEmbedding(
         nv21: ByteArray,
@@ -105,10 +98,8 @@ class TfliteFaceEngine(
             return FaceEngine.Result(statusCode = Constants.MSG_UNLOCK_FAILED)
         }
 
-        // 1. Decode NV21 and rotate to upright RGB24
         val frame = preprocessor.decodeUpright(nv21, width, height, rotationDegrees)
 
-        // 2. Detect faces & 5-point landmarks, then validate framing/pose
         val faces = det.detect(frame)
         when (val framing = qualityChecker.checkDetections(faces, frame, strictQuality)) {
             is QualityResult.Reject -> return FaceEngine.Result(
@@ -119,7 +110,6 @@ class TfliteFaceEngine(
         }
         val face = faces[0]
 
-        // 3. Align to 112x112 RGB and validate lighting/sharpness
         val aligned112 = preprocessor.alignFace112(frame, face.landmarks)
         when (val quality = qualityChecker.checkImageQuality(aligned112, strictQuality)) {
             is QualityResult.Reject -> return FaceEngine.Result(
@@ -129,7 +119,6 @@ class TfliteFaceEngine(
             QualityResult.Pass -> Unit
         }
 
-        // 4. Passive anti-spoofing (MiniFASNetV2)
         val liveScore = if (checkLiveness && liveness != null) {
             val score = liveness!!.livenessScore(frame, face.box)
             if (score < livenessThreshold) {
@@ -144,18 +133,16 @@ class TfliteFaceEngine(
             1.0f
         }
 
-        // 5. Require open eyes (MediaPipe iris_landmark EAR)
         if (requireEyes && eyeDetector != null && eyeThreshold > 0f) {
             val ear = eyeDetector!!.eyeAspectRatio(frame, face.landmarks)
             if (ear < eyeThreshold) {
                 return FaceEngine.Result(
-                    statusCode = Constants.MSG_UNLOCK_EYES_CLOSED,
+                    statusCode = Constants.MSG_UNLOCK_FACE_EYE_CLOSE,
                     livenessScore = liveScore
                 )
             }
         }
 
-        // 6. Extract L2-normalized SFace embedding
         val embedding = rec.extractEmbedding(aligned112)
         FaceEngine.Result(
             statusCode = 0,

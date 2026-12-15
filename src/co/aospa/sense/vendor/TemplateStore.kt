@@ -32,9 +32,6 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.math.sqrt
 
-/**
- * Encrypted local storage for enrolled face embeddings using AndroidKeyStore AES-256-GCM.
- */
 class TemplateStore(context: Context) {
 
     private val storageDir: File = context.applicationContext.getDir(DATA_DIR, Context.MODE_PRIVATE)
@@ -283,9 +280,9 @@ class TemplateStore(context: Context) {
         private const val GCM_IV_LENGTH = 12
         private const val GCM_TAG_LENGTH_BITS = 128
 
-        private val MAGIC = byteArrayOf(0x50, 0x53, 0x46, 0x54) // "PSFT"
+        private val MAGIC = "PSFT".toByteArray(Charsets.US_ASCII)
         private const val FORMAT_VERSION = 2
-        private const val HEADER_SIZE_BYTES = 16 // magic(4) + version(4) + count(4) + dim(4)
+        private val HEADER_SIZE_BYTES = MAGIC.size + 3 * Int.SIZE_BYTES
 
         fun l2Normalize(vec: FloatArray): FloatArray {
             var sumSq = 0.0

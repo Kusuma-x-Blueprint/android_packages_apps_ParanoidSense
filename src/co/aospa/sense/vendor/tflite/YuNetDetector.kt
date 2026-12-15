@@ -23,10 +23,6 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/**
- * OpenCV Zoo YuNet 2023mar (MIT) face detector and 5-point landmark locator
- * running at 320x320 BGR via TensorFlow Lite.
- */
 internal class YuNetDetector(
     assets: AssetManager,
     numThreads: Int
@@ -60,40 +56,7 @@ internal class YuNetDetector(
     }
 
     fun detect(frame: RgbFrame): List<DetectedFace> {
-        val scale: Float
-        val newW: Int
-        val newH: Int
-        if (frame.width >= frame.height) {
-            scale = INPUT_SIZE.toFloat() / frame.width.toFloat()
-            newW = INPUT_SIZE
-            newH = max(1, (frame.height * scale).roundToInt())
-        } else {
-            scale = INPUT_SIZE.toFloat() / frame.height.toFloat()
-            newH = INPUT_SIZE
-            newW = max(1, (frame.width * scale).roundToInt())
-        }
-
-        // Zero-pad letterbox canvas, then draw top-left resized BGR ROI.
-        inputBuf.clear()
-        val totalFloats = INPUT_SIZE * INPUT_SIZE * 3
-        for (i in 0 until totalFloats) {
-            inputBuf.putFloat(i * Float.SIZE_BYTES, 0f)
-        }
-        ImagePreprocessor.resizeRoiToFloatNhwc(
-            frame = frame,
-            x1 = 0,
-            y1 = 0,
-            roiW = frame.width,
-            roiH = frame.height,
-            dstW = newW,
-            dstH = newH,
-            dstStrideW = INPUT_SIZE,
-            swapRb = true,
-            flipH = false,
-            scale = 1f,
-            outBuf = inputBuf
-        )
-        inputBuf.rewind()
+        val scale = prepareLetterboxedBgrInput(frame)
         for (sb in strides) {
             sb.clsBuf.clear()
             sb.objBuf.clear()
@@ -112,9 +75,8 @@ internal class YuNetDetector(
             decodeStride(sb, proposals)
         }
 
-        val kept = applyNms(proposals, NMS_THRESHOLD)
         val invScale = 1f / scale
-        return kept.mapNotNull { face ->
+        return applyNms(proposals, NMS_THRESHOLD).mapNotNull { face ->
             val scaledBox = face.box.scaled(invScale)
             if (scaledBox.width > 0f && scaledBox.height > 0f) {
                 DetectedFace(scaledBox, face.landmarks.scaled(invScale))
@@ -122,6 +84,40 @@ internal class YuNetDetector(
                 null
             }
         }
+    }
+
+    private fun prepareLetterboxedBgrInput(frame: RgbFrame): Float {
+        val scale: Float
+        val resizedW: Int
+        val resizedH: Int
+        if (frame.width >= frame.height) {
+            scale = INPUT_SIZE.toFloat() / frame.width.toFloat()
+            resizedW = INPUT_SIZE
+            resizedH = max(1, (frame.height * scale).roundToInt())
+        } else {
+            scale = INPUT_SIZE.toFloat() / frame.height.toFloat()
+            resizedH = INPUT_SIZE
+            resizedW = max(1, (frame.width * scale).roundToInt())
+        }
+
+        inputBuf.clear()
+        val totalFloats = INPUT_SIZE * INPUT_SIZE * 3
+        for (i in 0 until totalFloats) {
+            inputBuf.putFloat(i * Float.SIZE_BYTES, 0f)
+        }
+        ImagePreprocessor.resizeRoiToFloatNhwc(
+            frame = frame,
+            roi = CropRect(0, 0, frame.width, frame.height),
+            dstW = resizedW,
+            dstH = resizedH,
+            dstStrideW = INPUT_SIZE,
+            channelOrder = ChannelOrder.BGR,
+            flipHorizontal = false,
+            scale = 1f,
+            outBuf = inputBuf
+        )
+        inputBuf.rewind()
+        return scale
     }
 
     private fun decodeStride(sb: StrideBuffers, out: MutableList<DetectedFace>) {

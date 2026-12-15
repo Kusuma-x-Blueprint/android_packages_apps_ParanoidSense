@@ -18,6 +18,6 @@ Paranoid Sense uses a pure-Kotlin on-device TensorFlow Lite inference pipeline (
 
 - **TensorFlow Lite** (`external/tensorflow`): Apache-2.0 (in-tree AOSP `tensorflowlite_java` / `libtensorflowlite_jni`).
 - **YuNet** (`assets/models/yunet.tflite`): MIT (OpenCV Zoo `face_detection_yunet_2023mar`, FP16).
-- **SFace** (`assets/models/sface.tflite`): Apache-2.0 (OpenCV Zoo `face_recognition_sface_2021dec`, FP16).
+- **SFace** (`assets/models/sface.tflite`): Apache-2.0 (OpenCV Zoo `face_recognition_sface_2021dec`, dynamic-range INT8).
 - **MiniFASNetV2** (`assets/models/minifasnet_v2.tflite`): Apache-2.0 (Minivision `Silent-Face-Anti-Spoofing`).
 - **MediaPipe Iris Landmark** (`assets/models/iris_landmark.tflite`): Apache-2.0 (Google MediaPipe `iris_landmark`).

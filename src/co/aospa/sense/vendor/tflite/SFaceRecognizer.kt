@@ -20,10 +20,6 @@ import android.content.res.AssetManager
 import co.aospa.sense.vendor.TemplateStore
 import java.nio.ByteBuffer
 
-/**
- * OpenCV Zoo SFace 2021dec (Apache-2.0) 128-D face recognizer running on
- * 112x112 raw BGR NHWC crops via TensorFlow Lite.
- */
 internal class SFaceRecognizer(
     assets: AssetManager,
     private val embeddingDim: Int,
@@ -34,17 +30,7 @@ internal class SFaceRecognizer(
     private val outputBuf: ByteBuffer = allocateDirectFloats(embeddingDim)
 
     fun extractEmbedding(aligned112: RgbFrame): FloatArray {
-        val pixels = aligned112.pixels
-        val pixelCount = INPUT_SIZE * INPUT_SIZE
-        inputBuf.clear()
-        // SFace expects raw [0..255] BGR NHWC; (x - 127.5) / 128 normalization is baked in.
-        for (i in 0 until pixelCount) {
-            val base = i * 3
-            inputBuf.putFloat((pixels[base + 2].toInt() and 0xFF).toFloat())
-            inputBuf.putFloat((pixels[base + 1].toInt() and 0xFF).toFloat())
-            inputBuf.putFloat((pixels[base].toInt() and 0xFF).toFloat())
-        }
-        inputBuf.rewind()
+        writeRawBgrPixels(aligned112, inputBuf)
         outputBuf.clear()
 
         interpreter.run(inputBuf, outputBuf)
@@ -52,6 +38,19 @@ internal class SFaceRecognizer(
         val raw = FloatArray(embeddingDim)
         readFloats(outputBuf, raw)
         return TemplateStore.l2Normalize(raw)
+    }
+
+    private fun writeRawBgrPixels(frame: RgbFrame, outBuf: ByteBuffer) {
+        val pixels = frame.pixels
+        val pixelCount = INPUT_SIZE * INPUT_SIZE
+        outBuf.clear()
+        for (i in 0 until pixelCount) {
+            val base = i * 3
+            outBuf.putFloat((pixels[base + 2].toInt() and 0xFF).toFloat())
+            outBuf.putFloat((pixels[base + 1].toInt() and 0xFF).toFloat())
+            outBuf.putFloat((pixels[base].toInt() and 0xFF).toFloat())
+        }
+        outBuf.rewind()
     }
 
     companion object {

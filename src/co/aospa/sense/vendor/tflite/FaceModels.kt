@@ -21,10 +21,49 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** 2D point in upright image pixel coordinates. */
+internal enum class ChannelOrder {
+    RGB,
+    BGR
+}
+
 internal data class Point2f(val x: Float, val y: Float)
 
-/** Face bounding box with detection confidence score. */
+internal data class CropRect(
+    val left: Int,
+    val top: Int,
+    val width: Int,
+    val height: Int
+) {
+    companion object {
+        fun clampedCentered(
+            centerX: Float,
+            centerY: Float,
+            cropWidth: Float,
+            cropHeight: Float,
+            frameWidth: Int,
+            frameHeight: Int
+        ): CropRect {
+            var x1 = (centerX - 0.5f * cropWidth).toInt()
+            var y1 = (centerY - 0.5f * cropHeight).toInt()
+            var x2 = (centerX + 0.5f * cropWidth).toInt()
+            var y2 = (centerY + 0.5f * cropHeight).toInt()
+            if (x1 < 0) { x2 -= x1; x1 = 0 }
+            if (y1 < 0) { y2 -= y1; y1 = 0 }
+            if (x2 > frameWidth) { x1 -= (x2 - frameWidth); x2 = frameWidth }
+            if (y2 > frameHeight) { y1 -= (y2 - frameHeight); y2 = frameHeight }
+
+            val clampedX = x1.coerceIn(0, frameWidth - 1)
+            val clampedY = y1.coerceIn(0, frameHeight - 1)
+            return CropRect(
+                left = clampedX,
+                top = clampedY,
+                width = (x2 - clampedX).coerceIn(1, frameWidth - clampedX),
+                height = (y2 - clampedY).coerceIn(1, frameHeight - clampedY)
+            )
+        }
+    }
+}
+
 internal data class FaceBox(
     val left: Float,
     val top: Float,
@@ -58,7 +97,6 @@ internal data class FaceBox(
     }
 }
 
-/** 5-point facial landmarks (eyes, nose tip, mouth corners) in upright image coordinates. */
 internal data class FaceLandmarks(
     val leftEye: Point2f,
     val rightEye: Point2f,
@@ -106,20 +144,17 @@ internal data class FaceLandmarks(
     }
 }
 
-/** Detected face combining bounding box and 5-point landmarks. */
 internal data class DetectedFace(
     val box: FaceBox,
     val landmarks: FaceLandmarks
 )
 
-/** Packed RGB24 image view over a reusable backing ByteArray. */
 internal class RgbFrame(
     val pixels: ByteArray,
     val width: Int,
     val height: Int
 )
 
-/** Result of a geometric or image quality gate check. */
 internal sealed interface QualityResult {
     data object Pass : QualityResult
     data class Reject(val statusCode: Int, val isLowQuality: Boolean = false) : QualityResult

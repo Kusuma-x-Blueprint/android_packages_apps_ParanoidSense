@@ -24,10 +24,6 @@ import java.nio.ByteOrder
 import java.nio.MappedByteBuffer
 import java.nio.channels.FileChannel
 
-/**
- * Shared AutoCloseable helper for zero-copy TFLite Interpreter lifecycle and
- * native-order direct float ByteBuffer utilities.
- */
 internal open class TfliteModel(
     assets: AssetManager,
     assetPath: String,

@@ -145,7 +145,6 @@ class SenseService : Service() {
                             )
                         )
                     }
-                    stopAuthentication()
                 } catch (e: RemoteException) {
                     e.printStackTrace()
                 }

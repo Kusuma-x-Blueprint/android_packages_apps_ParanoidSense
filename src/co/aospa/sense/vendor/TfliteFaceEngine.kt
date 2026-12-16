@@ -137,7 +137,7 @@ class TfliteFaceEngine(
             val eye = getOrLoadEyeDetector()
             if (eye != null && eye.eyeAspectRatio(frame, face.landmarks) < eyeThreshold) {
                 return FaceEngine.Result(
-                    statusCode = Constants.MSG_UNLOCK_FACE_EYE_CLOSE,
+                    statusCode = Constants.MSG_UNLOCK_EYES_CLOSED,
                     livenessScore = liveScore
                 )
             }

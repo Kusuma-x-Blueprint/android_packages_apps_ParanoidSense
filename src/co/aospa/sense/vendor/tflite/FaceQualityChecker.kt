@@ -107,8 +107,7 @@ internal class FaceQualityChecker {
 
         val minSharpness = if (strict) MIN_SHARPNESS_ENROLL else MIN_SHARPNESS_UNLOCK
         if (computeLaplacianVariance(size) < minSharpness) {
-            val code = if (strict) Constants.MSG_UNLOCK_FACE_BLUR else Constants.MSG_UNLOCK_FACE_QUALITY
-            return QualityResult.Reject(code, isLowQuality = true)
+            return QualityResult.Reject(Constants.MSG_UNLOCK_FACE_BLUR, isLowQuality = true)
         }
 
         return QualityResult.Pass
@@ -119,9 +118,9 @@ internal class FaceQualityChecker {
         val edgeY = ENROLL_EDGE_MARGIN_RATIO * frame.height
         return when {
             box.left < edgeX -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_LEFT)
-            box.top < edgeY -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_TOP)
+            box.top < edgeY -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
             box.right > frame.width - edgeX -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT)
-            box.bottom > frame.height - edgeY -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_BOTTOM)
+            box.bottom > frame.height - edgeY -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
             else -> QualityResult.Pass
         }
     }
@@ -129,9 +128,9 @@ internal class FaceQualityChecker {
     private fun checkLandmarkBounds(landmarks: FaceLandmarks, frame: RgbFrame): QualityResult {
         return when {
             landmarks.minX < 0f -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_LEFT)
-            landmarks.minY < 0f -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_TOP)
+            landmarks.minY < 0f -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
             landmarks.maxX > frame.width -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_RIGHT)
-            landmarks.maxY > frame.height -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_OFFSET_BOTTOM)
+            landmarks.maxY > frame.height -> QualityResult.Reject(Constants.MSG_UNLOCK_FACE_NOT_COMPLETE)
             else -> QualityResult.Pass
         }
     }

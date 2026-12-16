@@ -106,7 +106,9 @@ class VendorImpl @JvmOverloads constructor(
                 width = width,
                 height = height,
                 rotationDegrees = angle,
-                strictQuality = true
+                checkLiveness = isLive,
+                strictQuality = true,
+                livenessThreshold = getLivenessThreshold()
             )
             if (result.statusCode != RESULT_OK || result.embedding == null) {
                 return result.statusCode
@@ -193,13 +195,19 @@ class VendorImpl @JvmOverloads constructor(
                 width = width,
                 height = height,
                 rotationDegrees = angle,
-                strictQuality = false
+                checkLiveness = isLive,
+                strictQuality = false,
+                livenessThreshold = getLivenessThreshold()
             )
             if (result.statusCode != RESULT_OK || result.embedding == null) {
                 populateDebugMetrics(imageDataOut, result, -1.0f)
                 return result.statusCode
             }
 
+            if (isLive && result.isFake) {
+                populateDebugMetrics(imageDataOut, result, -1.0f)
+                return Constants.MSG_UNLOCK_FAILED
+            }
 
             val probe = TemplateStore.l2Normalize(result.embedding)
             var bestScore = -1.0f
@@ -245,14 +253,18 @@ class VendorImpl @JvmOverloads constructor(
         compareScore: Float
     ) {
         if (imageDataOut == null || imageDataOut.size < 4) return
-        imageDataOut[0] = 0
+        imageDataOut[0] = if (result.isFake) 1 else 0
         imageDataOut[1] = if (result.isLowQuality) 1 else 0
         imageDataOut[2] = (compareScore * 100.0f).toInt()
-        imageDataOut[3] = 100
+        imageDataOut[3] = (result.livenessScore * 100.0f).toInt()
     }
 
     private fun getSimilarityThreshold(): Float {
         return readFloatProperty(PROP_SIMILARITY_THRESHOLD, DEFAULT_SIMILARITY_THRESHOLD)
+    }
+
+    private fun getLivenessThreshold(): Float {
+        return readFloatProperty(PROP_LIVENESS_THRESHOLD, DEFAULT_LIVENESS_THRESHOLD)
     }
 
     private fun readFloatProperty(key: String, defaultValue: Float): Float {
@@ -272,6 +284,8 @@ class VendorImpl @JvmOverloads constructor(
         private const val MIN_ENROLL_SAMPLE_INTERVAL_MS = 250L
         private const val MAX_REDUNDANT_SAMPLE_SIMILARITY = 0.96f
         private const val DEFAULT_SIMILARITY_THRESHOLD = 0.42f
+        private const val DEFAULT_LIVENESS_THRESHOLD = 0.65f
         private const val PROP_SIMILARITY_THRESHOLD = "persist.sys.sense.similarity_threshold"
+        private const val PROP_LIVENESS_THRESHOLD = "persist.sys.sense.liveness_threshold"
     }
 }

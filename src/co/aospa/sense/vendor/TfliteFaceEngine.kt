@@ -22,6 +22,7 @@ import co.aospa.sense.util.Constants
 import co.aospa.sense.util.Util
 import co.aospa.sense.vendor.tflite.FaceQualityChecker
 import co.aospa.sense.vendor.tflite.ImagePreprocessor
+import co.aospa.sense.vendor.tflite.MiniFasNetLiveness
 import co.aospa.sense.vendor.tflite.QualityResult
 import co.aospa.sense.vendor.tflite.SFaceRecognizer
 import co.aospa.sense.vendor.tflite.YuNetDetector
@@ -38,6 +39,7 @@ class TfliteFaceEngine(
     private var initialized = false
     private var detector: YuNetDetector? = null
     private var recognizer: SFaceRecognizer? = null
+    private var liveness: MiniFasNetLiveness? = null
 
     override fun init(context: Context): Boolean = synchronized(lock) {
         if (initialized) return true
@@ -52,9 +54,17 @@ class TfliteFaceEngine(
             return false
         }
 
+        liveness = runCatching { MiniFasNetLiveness(assets, numThreads) }
+            .onFailure { Log.w(TAG, "MiniFASNetV2 not loaded; running without FAS", it) }
+            .getOrNull()
+
+
         initialized = true
         if (Util.IS_DEBUG_LOGGING) {
-            Log.i(TAG, "TfliteFaceEngine initialized (threads=$numThreads)")
+            Log.i(
+                TAG,
+                "TfliteFaceEngine initialized (threads=$numThreads, liveness=${liveness != null})"
+            )
         }
         true
     }
@@ -70,7 +80,9 @@ class TfliteFaceEngine(
         width: Int,
         height: Int,
         rotationDegrees: Int,
-        strictQuality: Boolean
+        checkLiveness: Boolean,
+        strictQuality: Boolean,
+        livenessThreshold: Float
     ): FaceEngine.Result = synchronized(lock) {
         val det = detector
         val rec = recognizer
@@ -99,15 +111,35 @@ class TfliteFaceEngine(
             QualityResult.Pass -> Unit
         }
 
+        val liveScore = if (checkLiveness && liveness != null) {
+            val score = liveness!!.livenessScore(frame, face.box)
+            if (score < livenessThreshold) {
+                return FaceEngine.Result(
+                    statusCode = Constants.MSG_UNLOCK_FAILED,
+                    isFake = true,
+                    livenessScore = score
+                )
+            }
+            score
+        } else {
+            1.0f
+        }
+
         val embedding = rec.extractEmbedding(aligned112)
-        FaceEngine.Result(statusCode = 0, embedding = embedding)
+        FaceEngine.Result(
+            statusCode = 0,
+            embedding = embedding,
+            livenessScore = liveScore
+        )
     }
 
     private fun releaseLocked() {
         detector?.close()
         recognizer?.close()
+        liveness?.close()
         detector = null
         recognizer = null
+        liveness = null
         preprocessor.release()
         initialized = false
         if (Util.IS_DEBUG_LOGGING) Log.i(TAG, "TfliteFaceEngine released")

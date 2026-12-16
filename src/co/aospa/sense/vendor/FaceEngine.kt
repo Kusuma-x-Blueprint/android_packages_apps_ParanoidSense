@@ -23,6 +23,8 @@ interface FaceEngine {
     data class Result(
         val statusCode: Int,
         val embedding: FloatArray? = null,
+        val livenessScore: Float = 0.0f,
+        val isFake: Boolean = false,
         val isLowQuality: Boolean = false
     )
 
@@ -34,6 +36,8 @@ interface FaceEngine {
         width: Int,
         height: Int,
         rotationDegrees: Int,
-        strictQuality: Boolean = false
+        checkLiveness: Boolean,
+        strictQuality: Boolean = false,
+        livenessThreshold: Float = 0.65f
     ): Result
 }

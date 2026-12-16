@@ -2,7 +2,7 @@
 
 An application and service to manage face unlock on Paranoid Android / Pelita.
 
-This application handles face enrollment and authentication on-device. Camera frames are checked for face presence, framing, lighting, sharpness, liveness, and all face templates are stored locally on the device using AndroidKeyStore AES-256-GCM encryption.
+This application handles face enrollment and authentication on-device. Camera frames are checked for face presence, framing, lighting, sharpness, liveness, and optional eye attention, and all face templates are stored locally on the device using AndroidKeyStore AES-256-GCM encryption.
 
 ## Models & Licenses
 

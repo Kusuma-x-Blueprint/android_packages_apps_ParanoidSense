@@ -38,6 +38,8 @@ interface FaceEngine {
         rotationDegrees: Int,
         checkLiveness: Boolean,
         strictQuality: Boolean = false,
-        livenessThreshold: Float = 0.65f
+        livenessThreshold: Float = 0.65f,
+        requireEyes: Boolean = false,
+        eyeThreshold: Float = 0.30f
     ): Result
 }

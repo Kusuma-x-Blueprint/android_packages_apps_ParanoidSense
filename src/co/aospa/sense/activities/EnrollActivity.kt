@@ -224,7 +224,7 @@ open class EnrollActivity : FaceBaseActivity() {
                 mToken,
                 mEnrollmentCancel,
                 mEnrollmentCallback,
-                intArrayOf(1)
+                intArrayOf()
             )
         }
         mEnrollController!!.start(mCameraCallback, 15000)

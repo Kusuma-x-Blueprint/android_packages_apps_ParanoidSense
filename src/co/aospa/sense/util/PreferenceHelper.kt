@@ -70,8 +70,8 @@ class PreferenceHelper(context: Context) {
         }
     }
 
-    fun getBooleanValueByKey(key: String?): Boolean {
-        return PreferenceManager.getDefaultSharedPreferences(mContext).getBoolean(key, false)
+    fun getBooleanValueByKey(key: String?, defaultValue: Boolean = false): Boolean {
+        return PreferenceManager.getDefaultSharedPreferences(mContext).getBoolean(key, defaultValue)
     }
 
     init {

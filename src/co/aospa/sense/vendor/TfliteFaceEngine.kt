@@ -22,6 +22,7 @@ import co.aospa.sense.util.Constants
 import co.aospa.sense.util.Util
 import co.aospa.sense.vendor.tflite.FaceQualityChecker
 import co.aospa.sense.vendor.tflite.ImagePreprocessor
+import co.aospa.sense.vendor.tflite.IrisEyeDetector
 import co.aospa.sense.vendor.tflite.MiniFasNetLiveness
 import co.aospa.sense.vendor.tflite.QualityResult
 import co.aospa.sense.vendor.tflite.SFaceRecognizer
@@ -40,6 +41,7 @@ class TfliteFaceEngine(
     private var detector: YuNetDetector? = null
     private var recognizer: SFaceRecognizer? = null
     private var liveness: MiniFasNetLiveness? = null
+    private var eyeDetector: IrisEyeDetector? = null
 
     override fun init(context: Context): Boolean = synchronized(lock) {
         if (initialized) return true
@@ -58,12 +60,16 @@ class TfliteFaceEngine(
             .onFailure { Log.w(TAG, "MiniFASNetV2 not loaded; running without FAS", it) }
             .getOrNull()
 
+        eyeDetector = runCatching { IrisEyeDetector(assets, numThreads) }
+            .onFailure { Log.w(TAG, "Iris landmark model not loaded; require-eyes disabled", it) }
+            .getOrNull()
 
         initialized = true
         if (Util.IS_DEBUG_LOGGING) {
             Log.i(
                 TAG,
-                "TfliteFaceEngine initialized (threads=$numThreads, liveness=${liveness != null})"
+                "TfliteFaceEngine initialized (threads=$numThreads, " +
+                    "liveness=${liveness != null}, eyes=${eyeDetector != null})"
             )
         }
         true
@@ -82,7 +88,9 @@ class TfliteFaceEngine(
         rotationDegrees: Int,
         checkLiveness: Boolean,
         strictQuality: Boolean,
-        livenessThreshold: Float
+        livenessThreshold: Float,
+        requireEyes: Boolean,
+        eyeThreshold: Float
     ): FaceEngine.Result = synchronized(lock) {
         val det = detector
         val rec = recognizer
@@ -125,6 +133,16 @@ class TfliteFaceEngine(
             1.0f
         }
 
+        if (requireEyes && eyeDetector != null && eyeThreshold > 0f) {
+            val ear = eyeDetector!!.eyeAspectRatio(frame, face.landmarks)
+            if (ear < eyeThreshold) {
+                return FaceEngine.Result(
+                    statusCode = Constants.MSG_UNLOCK_FACE_EYE_CLOSE,
+                    livenessScore = liveScore
+                )
+            }
+        }
+
         val embedding = rec.extractEmbedding(aligned112)
         FaceEngine.Result(
             statusCode = 0,
@@ -137,9 +155,11 @@ class TfliteFaceEngine(
         detector?.close()
         recognizer?.close()
         liveness?.close()
+        eyeDetector?.close()
         detector = null
         recognizer = null
         liveness = null
+        eyeDetector = null
         preprocessor.release()
         initialized = false
         if (Util.IS_DEBUG_LOGGING) Log.i(TAG, "TfliteFaceEngine released")

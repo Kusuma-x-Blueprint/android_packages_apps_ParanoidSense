@@ -45,4 +45,5 @@ abstract class Vendor {
     abstract fun compareStop()
     abstract fun deleteFeature(faceId: Int)
     abstract fun getFeatureCount(): Int
+    open fun setRequireEyes(enable: Boolean) {}
 }

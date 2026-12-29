@@ -23,9 +23,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal class YuNetDetector(
-    assets: AssetManager,
-    numThreads: Int
-) : TfliteModel(assets, MODEL_ASSET, numThreads) {
+    assets: AssetManager
+) : TfliteModel(assets, MODEL_ASSET) {
 
     private class StrideBuffers(val stride: Int, cells: Int) {
         val clsBuf = DirectFloatBuffer(cells)

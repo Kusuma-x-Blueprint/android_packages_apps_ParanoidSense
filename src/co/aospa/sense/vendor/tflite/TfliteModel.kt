@@ -50,15 +50,12 @@ internal class DirectFloatBuffer(count: Int) {
 
 internal open class TfliteModel(
     assets: AssetManager,
-    assetPath: String,
-    numThreads: Int
+    assetPath: String
 ) : AutoCloseable {
 
     protected val interpreter: Interpreter = Interpreter(
         loadMappedModel(assets, assetPath),
-        Interpreter.Options()
-            .setNumThreads(numThreads)
-            .setUseXNNPACK(true)
+        Interpreter.Options().setNumThreads(recommendedThreads())
     )
 
     override fun close() {
@@ -66,6 +63,9 @@ internal open class TfliteModel(
     }
 
     companion object {
+        fun recommendedThreads(): Int =
+            (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
+
         fun loadMappedModel(assets: AssetManager, assetPath: String): MappedByteBuffer {
             assets.openFd(assetPath).use { afd ->
                 FileInputStream(afd.fileDescriptor).use { fis ->

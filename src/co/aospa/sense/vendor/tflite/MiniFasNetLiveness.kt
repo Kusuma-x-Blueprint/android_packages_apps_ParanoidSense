@@ -21,9 +21,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 internal class MiniFasNetLiveness(
-    assets: AssetManager,
-    numThreads: Int
-) : TfliteModel(assets, MODEL_ASSET, numThreads) {
+    assets: AssetManager
+) : TfliteModel(assets, MODEL_ASSET) {
 
     private val inputArray = FloatArray(3 * INPUT_SIZE * INPUT_SIZE)
     private val inputBuf = DirectFloatBuffer(3 * INPUT_SIZE * INPUT_SIZE)

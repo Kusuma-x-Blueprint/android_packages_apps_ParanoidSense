@@ -22,9 +22,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal class IrisEyeDetector(
-    assets: AssetManager,
-    numThreads: Int
-) : TfliteModel(assets, MODEL_ASSET, numThreads) {
+    assets: AssetManager
+) : TfliteModel(assets, MODEL_ASSET) {
 
     private val inputArray = FloatArray(INPUT_SIZE * INPUT_SIZE * 3)
     private val inputBuf = DirectFloatBuffer(INPUT_SIZE * INPUT_SIZE * 3)

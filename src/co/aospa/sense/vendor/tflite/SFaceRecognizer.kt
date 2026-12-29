@@ -21,9 +21,8 @@ import co.aospa.sense.vendor.TemplateStore
 
 internal class SFaceRecognizer(
     assets: AssetManager,
-    private val embeddingDim: Int,
-    numThreads: Int
-) : TfliteModel(assets, MODEL_ASSET, numThreads) {
+    private val embeddingDim: Int
+) : TfliteModel(assets, MODEL_ASSET) {
 
     private val inputArray = FloatArray(INPUT_SIZE * INPUT_SIZE * 3)
     private val inputBuf = DirectFloatBuffer(INPUT_SIZE * INPUT_SIZE * 3)

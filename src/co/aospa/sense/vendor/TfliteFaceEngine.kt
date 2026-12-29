@@ -27,11 +27,11 @@ import co.aospa.sense.vendor.tflite.IrisEyeDetector
 import co.aospa.sense.vendor.tflite.MiniFasNetLiveness
 import co.aospa.sense.vendor.tflite.QualityResult
 import co.aospa.sense.vendor.tflite.SFaceRecognizer
+import co.aospa.sense.vendor.tflite.TfliteModel
 import co.aospa.sense.vendor.tflite.YuNetDetector
 
 class TfliteFaceEngine(
-    private val embeddingDim: Int = DEFAULT_EMBEDDING_DIM,
-    private val numThreads: Int = DEFAULT_NUM_THREADS
+    private val embeddingDim: Int = DEFAULT_EMBEDDING_DIM
 ) : FaceEngine {
 
     private val lock = Any()
@@ -51,15 +51,15 @@ class TfliteFaceEngine(
 
         val assets = context.applicationContext.assets
         try {
-            detector = YuNetDetector(assets, numThreads)
-            recognizer = SFaceRecognizer(assets, embeddingDim, numThreads)
+            detector = YuNetDetector(assets)
+            recognizer = SFaceRecognizer(assets, embeddingDim)
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to load required TFLite detector/recognition models", t)
             releaseLocked()
             return false
         }
 
-        liveness = runCatching { MiniFasNetLiveness(assets, numThreads) }
+        liveness = runCatching { MiniFasNetLiveness(assets) }
             .onFailure { Log.w(TAG, "MiniFASNetV2 not loaded; running without FAS", it) }
             .getOrNull()
 
@@ -69,7 +69,7 @@ class TfliteFaceEngine(
         if (Util.IS_DEBUG_LOGGING) {
             Log.i(
                 TAG,
-                "TfliteFaceEngine initialized (threads=$numThreads, liveness=${liveness != null})"
+                "TfliteFaceEngine initialized (threads=${TfliteModel.recommendedThreads()}, liveness=${liveness != null})"
             )
         }
         true
@@ -155,7 +155,7 @@ class TfliteFaceEngine(
         if (!eyeLoadAttempted) {
             eyeLoadAttempted = true
             val assets = assetManager ?: return null
-            eyeDetector = runCatching { IrisEyeDetector(assets, numThreads) }
+            eyeDetector = runCatching { IrisEyeDetector(assets) }
                 .onFailure { Log.w(TAG, "Iris landmark model not loaded; require-eyes disabled", it) }
                 .getOrNull()
         }
@@ -181,6 +181,5 @@ class TfliteFaceEngine(
     companion object {
         private const val TAG = "TfliteFaceEngine"
         private const val DEFAULT_EMBEDDING_DIM = 128
-        private const val DEFAULT_NUM_THREADS = 4
     }
 }

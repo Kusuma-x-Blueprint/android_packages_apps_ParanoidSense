@@ -11,5 +11,5 @@ This application handles face enrollment and authentication on-device. Camera fr
 | Runtime | TensorFlow Lite (`external/tensorflow`) | — | Apache-2.0 |
 | Face Detection | OpenCV Zoo YuNet | `2023mar`, FP16 | MIT |
 | Face Recognition | OpenCV Zoo SFace | `2021dec`, Dynamic-range INT8 | Apache-2.0 |
-| Anti-Spoofing | Minivision MiniFASNetV2 | `2.7_80x80`, FP32 | Apache-2.0 |
-| Eye Attention | Google MediaPipe `iris_landmark` | FP32 | Apache-2.0 |
+| Anti-Spoofing | Minivision MiniFASNetV2 | `2.7_80x80`, FP16 | Apache-2.0 |
+| Eye Attention | Google MediaPipe `iris_landmark` | FP16 | Apache-2.0 |
